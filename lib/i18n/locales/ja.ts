@@ -437,4 +437,21 @@ export const ja: TranslationCatalog = {
   'diagnosis.cause.positional_or_endgame': '形勢・終盤ミス',
   'diagnosis.recognitionShort': '発見率',
   'diagnosis.mistakesPerGameShort': 'ミス/局',
+
+  // What's New (Arrow Duel rating recalibration)
+  'whatsNew.badge': 'アップデート',
+  'whatsNew.bannerTitle': 'アローデュエルの問題レーティングを再調整しました',
+  'whatsNew.bannerSummary': '400万問以上のアローデュエル問題にMaia-3の人間直感モデルを適用し、二択の難易度を正確に反映しました。',
+  'whatsNew.readDetails': '詳しく見る',
+  'whatsNew.dismissAria': 'アップデート通知を閉じる',
+  'whatsNew.settingsButton': 'アップデート情報',
+  'whatsNew.dialogTitle': 'アップデート：アローデュエルのレーティング',
+  'whatsNew.dialogMeta': '2026年11月 · 400万問以上のオンライン問題',
+  'whatsNew.whatChangedTitle': '変更内容',
+  'whatsNew.whatChangedBody': 'オンラインの400万問以上（600–2800）のアローデュエル問題について、Maia-3の人間の指し手傾向を用いて二択専用の難易度に再計算しました。直感的にすぐ分かる問題は低レート帯へ、紛らわしい罠は適切な高レート帯へ移動しています。通常のタクティクス問題のレーティングは変わりません。',
+  'whatsNew.eloImpactTitle': 'Eloへの影響について',
+  'whatsNew.eloImpactBody': '現在のアローデュエルEloはリセット・変更されていません。中〜高レート帯から簡単な問題が除かれたため、最初の数回のスプリントは少し手応えが増す場合がありますが、プレイを続けることで新しい基準に合わせて自然に収束します。',
+  'whatsNew.adjustTipTitle': 'いつでも手動調整可能',
+  'whatsNew.adjustTipBody': '今すぐ難易度を下げたい・上げたい場合は、スプリント画面でアローデュエルを選択して「編集」をクリックすると、いつでもトレーニング用Eloを調整できます。',
+  'whatsNew.gotIt': '了解しました',
 }

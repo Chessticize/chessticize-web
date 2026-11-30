@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
 import { DevelopmentNotice } from "@/components/development-notice"
+import { WhatsNewBanner } from "@/components/whats-new-notice"
 import { MobileLayout, MobileContainer } from "@/components/ui/mobile-layout"
 import { useUserContext } from "@/hooks/useUserContext"
 import { useSprintStats } from "@/hooks/useSprintStats"
@@ -377,6 +378,9 @@ export default function PuzzleSprintPage() {
               </div>
             </div>
           </div>
+
+          {/* What's New: Arrow Duel rating recalibration (dismissible) */}
+          <WhatsNewBanner className="mb-5" />
 
           {/* Web Redesign Welcome & Feedback Banner (dismissible) */}
           <DevelopmentNotice className="mb-5" />

@@ -437,4 +437,21 @@ export const fr: TranslationCatalog = {
   'diagnosis.cause.positional_or_endgame': 'Positionnel / Finale',
   'diagnosis.recognitionShort': 'Trouvé',
   'diagnosis.mistakesPerGameShort': 'Gaffes / p.',
+
+  // What's New (Arrow Duel rating recalibration)
+  'whatsNew.badge': 'Nouveautés',
+  'whatsNew.bannerTitle': 'Les classements Duel de Flèches ont été recalibrés',
+  'whatsNew.bannerSummary': 'Plus de 4M de problèmes Duel de Flèches utilisent désormais des classements calibrés avec Maia-3 pour une difficulté fidèle.',
+  'whatsNew.readDetails': 'En savoir plus',
+  'whatsNew.dismissAria': 'Fermer les nouveautés',
+  'whatsNew.settingsButton': 'Nouveautés',
+  'whatsNew.dialogTitle': 'Nouveautés : Classements Duel de Flèches',
+  'whatsNew.dialogMeta': 'Novembre 2026 · 4M+ problèmes en ligne',
+  'whatsNew.whatChangedTitle': 'Ce qui change',
+  'whatsNew.whatChangedBody': 'Les classements de plus de 4M de problèmes Duel de Flèches (600–2800) sont désormais calibrés pour la comparaison à deux flèches grâce aux préférences humaines de Maia-3. Les coups évidents sont descendus et les pièges trompeurs sont montés. Les problèmes standard restent inchangés.',
+  'whatsNew.eloImpactTitle': 'Impact possible sur votre Elo',
+  'whatsNew.eloImpactBody': 'Votre Elo Duel de Flèches existant n’a pas été réinitialisé ni modifié. Comme les coups trop évidents ont été retirés des tranches moyennes et élevées, vos premiers sprints peuvent sembler un peu plus exigeants — votre Elo s’ajustera naturellement en quelques séries.',
+  'whatsNew.adjustTipTitle': 'Ajustez à tout moment',
+  'whatsNew.adjustTipBody': 'Vous souhaitez un niveau de départ plus doux ou plus relevé ? Sélectionnez Duel de Flèches sur la page Sprint puis cliquez sur Modifier pour régler votre Elo à tout moment.',
+  'whatsNew.gotIt': 'Compris',
 }

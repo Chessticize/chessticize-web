@@ -437,4 +437,21 @@ export const ptBR: TranslationCatalog = {
   'diagnosis.cause.positional_or_endgame': 'Posicional / Final',
   'diagnosis.recognitionShort': 'Acerto',
   'diagnosis.mistakesPerGameShort': 'Erros / p.',
+
+  // What's New (Arrow Duel rating recalibration)
+  'whatsNew.badge': 'Novidades',
+  'whatsNew.bannerTitle': 'As pontuações do Duelo de Setas foram recalibradas',
+  'whatsNew.bannerSummary': 'Mais de 4M de problemas do Duelo de Setas agora usam ratings calibrados com Maia-3 para refletir a dificuldade real.',
+  'whatsNew.readDetails': 'Saiba mais',
+  'whatsNew.dismissAria': 'Fechar novidades',
+  'whatsNew.settingsButton': 'Novidades',
+  'whatsNew.dialogTitle': 'Novidades: Ratings do Duelo de Setas',
+  'whatsNew.dialogMeta': 'Novembro 2026 · 4M+ problemas online',
+  'whatsNew.whatChangedTitle': 'O que mudou',
+  'whatsNew.whatChangedBody': 'Os ratings de mais de 4M de problemas do Duelo de Setas (600–2800) foram recalibrados para comparação entre duas setas usando preferências humanas do Maia-3. Problemas óbvios foram para faixas menores e armadilhas enganosas subiram. Os problemas padrão continuam iguais.',
+  'whatsNew.eloImpactTitle': 'O que isso significa para seu Elo',
+  'whatsNew.eloImpactBody': 'Seu Elo atual no Duelo de Setas não foi zerado nem alterado. Como problemas fáceis demais saíram das faixas médias e altas, os primeiros sprints no seu rating atual podem parecer um pouco mais desafiadores—seu Elo se ajustará naturalmente em algumas rodadas.',
+  'whatsNew.adjustTipTitle': 'Ajuste quando quiser',
+  'whatsNew.adjustTipBody': 'Quer começar em um nível mais leve ou mais alto agora mesmo? Selecione Duelo de Setas na página Sprint e clique em Editar para ajustar seu rating de treino a qualquer momento.',
+  'whatsNew.gotIt': 'Entendi',
 }

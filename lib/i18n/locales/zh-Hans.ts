@@ -437,4 +437,21 @@ export const zhHans: TranslationCatalog = {
   'diagnosis.cause.positional_or_endgame': '局面/残局失误',
   'diagnosis.recognitionShort': '抓获率',
   'diagnosis.mistakesPerGameShort': '场均漏招',
+
+  // What's New (Arrow Duel rating recalibration)
+  'whatsNew.badge': '更新说明',
+  'whatsNew.bannerTitle': '箭头对决题目等级分已全面重校准',
+  'whatsNew.bannerSummary': '线上 400 万+ 道箭头对决题目现已采用 Maia-3 人类直觉校准分，各分段难度更贴近真实的二选一体验。',
+  'whatsNew.readDetails': '查看详情',
+  'whatsNew.dismissAria': '关闭更新说明',
+  'whatsNew.settingsButton': '更新说明',
+  'whatsNew.dialogTitle': '更新说明：箭头对决等级分重校准',
+  'whatsNew.dialogMeta': '2026 年 11 月 · 400 万+ 线上题库',
+  'whatsNew.whatChangedTitle': '有哪些变化',
+  'whatsNew.whatChangedBody': '线上 400 万+ 道箭头对决题（600–2800 分）现已结合 Maia-3 人类走法偏好专门重新定级：一眼能选出的直觉送分题已移至低分段，具有迷惑性的陷阱题上调至更匹配的分段。常规战术题的等级分保持不变。',
+  'whatsNew.eloImpactTitle': '对你的 Elo 可能有什么影响',
+  'whatsNew.eloImpactBody': '你现有的箭头对决 Elo 不会被重置或修改。由于中高分段清理掉了大量直觉送分题，相同分数下前几局可能会觉得题目稍微变扎实、变难了一点——随着继续练习，你的 Elo 会自然收敛到新标尺下的准确水平。',
+  'whatsNew.adjustTipTitle': '随时手动调整',
+  'whatsNew.adjustTipBody': '如果想立刻切换更轻松或更具挑战的起点，可以随时在冲刺练习页选中「箭头对决」并点击「编辑」，手动调整你的训练等级分。',
+  'whatsNew.gotIt': '知道了',
 }

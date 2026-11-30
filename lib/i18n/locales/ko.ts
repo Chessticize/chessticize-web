@@ -437,4 +437,21 @@ export const ko: TranslationCatalog = {
   'diagnosis.cause.positional_or_endgame': '포지션/엔드게임 실수',
   'diagnosis.recognitionShort': '포착률',
   'diagnosis.mistakesPerGameShort': '실수/국',
+
+  // What's New (Arrow Duel rating recalibration)
+  'whatsNew.badge': '새로운 소식',
+  'whatsNew.bannerTitle': '화살표 대결 문제 레이팅이 재보정되었습니다',
+  'whatsNew.bannerSummary': '400만 개 이상의 화살표 대결 문제에 Maia-3 인간 직관 모델을 적용해 실제 난이도를 더 정확히 반영했습니다.',
+  'whatsNew.readDetails': '자세히 보기',
+  'whatsNew.dismissAria': '새로운 소식 닫기',
+  'whatsNew.settingsButton': '새로운 소식',
+  'whatsNew.dialogTitle': '새로운 소식: 화살표 대결 레이팅',
+  'whatsNew.dialogMeta': '2026년 11월 · 400만+ 온라인 문제',
+  'whatsNew.whatChangedTitle': '무엇이 바뀌었나요',
+  'whatsNew.whatChangedBody': '400만 개 이상의 온라인 화살표 대결 문제(600–2800)를 Maia-3의 인간 수 선택 경향을 기반으로 두 수 비교에 맞게 다시 산정했습니다. 직관적으로 쉬운 문제는 낮은 구간으로, 헷갈리는 함정 문제는 높은 구간으로 이동했습니다. 일반 전술 문제 레이팅은 그대로 유지됩니다.',
+  'whatsNew.eloImpactTitle': '내 Elo에 미치는 영향',
+  'whatsNew.eloImpactBody': '기존 화살표 대결 Elo는 초기화되거나 변경되지 않았습니다. 중·고레이팅 구간에서 너무 쉬운 문제가 정리되었기 때문에 처음 몇 번의 스프린트는 조금 더 까다롭게 느껴질 수 있으며, 계속 플레이하면 새 기준에 맞게 자연스럽게 조정됩니다.',
+  'whatsNew.adjustTipTitle': '언제든 직접 조정 가능',
+  'whatsNew.adjustTipBody': '바로 더 쉽거나 어려운 구간에서 시작하고 싶다면 스프린트 페이지에서 화살표 대결을 선택한 뒤 편집을 눌러 훈련 레이팅을 언제든 변경할 수 있습니다.',
+  'whatsNew.gotIt': '확인',
 }

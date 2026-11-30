@@ -23,6 +23,8 @@ import {
   Scale,
   Code2,
   Coffee,
+  Sparkles,
+  ChevronRight,
 } from "lucide-react"
 import { useAuthContext } from "@/components/auth/auth-provider"
 import { ProtectedRoute } from "@/components/auth/protected-route"
@@ -30,6 +32,7 @@ import { useUserContext } from "@/hooks/useUserContext"
 import { useI18n } from "@/components/i18n/i18n-provider"
 import { LanguageSwitcher } from "@/components/i18n/language-switcher"
 import { BoardThemeSelector } from "@/components/settings/board-theme-selector"
+import { WhatsNewDialog } from "@/components/whats-new-notice"
 import { deleteChessProfile, getChessProfiles } from "@/lib/api/auth"
 import { toast } from "@/hooks/use-toast"
 import { useChessProfiles } from "@/hooks/useChessProfiles"
@@ -69,6 +72,7 @@ export default function SettingsPage() {
   const [isLoadingProfiles, setIsLoadingProfiles] = useState(false)
   const [deletingProfileId, setDeletingProfileId] = useState<string | null>(null)
   const [validatingUsernames, setValidatingUsernames] = useState(false)
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false)
 
   const chessProfiles = user?.chess_profiles || []
   const hasLichessProfile = chessProfiles.some(profile => profile.platform === "lichess.org")
@@ -398,6 +402,21 @@ export default function SettingsPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setWhatsNewOpen(true)}
+                    className="sm:col-span-2 flex items-center justify-between gap-3 rounded-xl border border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/70 dark:bg-emerald-950/30 px-3.5 py-3 text-left text-sm text-slate-800 dark:text-[#F2F2F7] hover:border-emerald-300 dark:hover:border-emerald-800 transition-colors"
+                  >
+                    <span className="flex items-center gap-2.5 font-medium min-w-0">
+                      <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      <span className="truncate">{t("whatsNew.settingsButton")}</span>
+                      <span className="hidden sm:inline text-xs font-normal text-slate-500 dark:text-[#AEAEB2] truncate">
+                        · {t("whatsNew.bannerTitle")}
+                      </span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 text-slate-400 dark:text-[#8E8E93] shrink-0" />
+                  </button>
+
                   <a
                     href={SOURCE_REPO_URL}
                     target="_blank"
@@ -515,6 +534,7 @@ export default function SettingsPage() {
           </MobileContainer>
 
           <Footer hideOnMobile={true} />
+          <WhatsNewDialog open={whatsNewOpen} onOpenChange={setWhatsNewOpen} />
         </div>
       </MobileLayout>
     </ProtectedRoute>

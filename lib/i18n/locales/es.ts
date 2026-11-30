@@ -437,4 +437,21 @@ export const es: TranslationCatalog = {
   'diagnosis.cause.positional_or_endgame': 'Posicional / Final',
   'diagnosis.recognitionShort': 'Acierto',
   'diagnosis.mistakesPerGameShort': 'Errores / p',
+
+  // What's New (Arrow Duel rating recalibration)
+  'whatsNew.badge': 'Novedades',
+  'whatsNew.bannerTitle': 'Se recalibraron las puntuaciones de Duelo de Flechas',
+  'whatsNew.bannerSummary': 'Más de 4M de ejercicios de Duelo de Flechas usan ahora puntuaciones calibradas con Maia-3 para reflejar la dificultad real.',
+  'whatsNew.readDetails': 'Ver detalles',
+  'whatsNew.dismissAria': 'Cerrar novedades',
+  'whatsNew.settingsButton': 'Novedades',
+  'whatsNew.dialogTitle': 'Novedades: Puntuaciones de Duelo de Flechas',
+  'whatsNew.dialogMeta': 'Noviembre 2026 · 4M+ ejercicios en línea',
+  'whatsNew.whatChangedTitle': 'Qué cambió',
+  'whatsNew.whatChangedBody': 'Las puntuaciones de más de 4M de ejercicios de Duelo de Flechas (600–2800) se recalibraron para la comparación de dos flechas usando preferencias humanas de Maia-3. Los ejercicios obvios bajaron a rangos inferiores y las trampas engañosas subieron. Los ejercicios estándar no cambian.',
+  'whatsNew.eloImpactTitle': 'Cómo puede afectar a tu Elo',
+  'whatsNew.eloImpactBody': 'Tu Elo actual de Duelo de Flechas no se reinició ni modificó. Al retirar ejercicios demasiado obvios de los rangos medios y altos, los primeros sprints en tu nivel pueden sentirse un poco más exigentes; tu Elo se ajustará de forma natural en unas pocas sesiones.',
+  'whatsNew.adjustTipTitle': 'Ajústalo cuando quieras',
+  'whatsNew.adjustTipBody': '¿Prefieres un punto de partida más suave o más exigente? Selecciona Duelo de Flechas en Sprint de Ejercicios y haz clic en Editar para ajustar tu Elo en cualquier momento.',
+  'whatsNew.gotIt': 'Entendido',
 }

@@ -437,4 +437,21 @@ export const de: TranslationCatalog = {
   'diagnosis.cause.positional_or_endgame': 'Positionell / Endspiel',
   'diagnosis.recognitionShort': 'Gefunden',
   'diagnosis.mistakesPerGameShort': 'Fehler / P.',
+
+  // What's New (Arrow Duel rating recalibration)
+  'whatsNew.badge': 'Neuigkeiten',
+  'whatsNew.bannerTitle': 'Pfeilduell-Wertungen wurden neu kalibriert',
+  'whatsNew.bannerSummary': 'Über 4 Mio. Pfeilduell-Aufgaben nutzen jetzt Maia-3-Wertungen für realistischere Schwierigkeitsstufen.',
+  'whatsNew.readDetails': 'Mehr erfahren',
+  'whatsNew.dismissAria': 'Neuigkeiten schließen',
+  'whatsNew.settingsButton': 'Neuigkeiten',
+  'whatsNew.dialogTitle': 'Neuigkeiten: Pfeilduell-Wertungen',
+  'whatsNew.dialogMeta': 'November 2026 · 4 Mio.+ Online-Aufgaben',
+  'whatsNew.whatChangedTitle': 'Was sich geändert hat',
+  'whatsNew.whatChangedBody': 'Über 4 Mio. Pfeilduell-Aufgaben (600–2800) wurden mithilfe menschlicher Zugpräferenzen von Maia-3 speziell für den Zwei-Pfeile-Vergleich neu bewertet. Offensichtliche Aufgaben wanderten in niedrigere Bereiche, echte Fallen stiegen auf. Standard-Taktikwertungen bleiben unverändert.',
+  'whatsNew.eloImpactTitle': 'Mögliche Auswirkungen auf deine Elo',
+  'whatsNew.eloImpactBody': 'Deine bisherige Pfeilduell-Elo wurde weder zurückgesetzt noch verändert. Da leichte Aufgaben aus den mittleren und hohen Bereichen entfernt wurden, können sich die ersten Runden etwas anspruchsvoller anfühlen – deine Elo pendelt sich beim Spielen automatisch ein.',
+  'whatsNew.adjustTipTitle': 'Jederzeit anpassbar',
+  'whatsNew.adjustTipBody': 'Möchtest du sofort leichter oder schwerer starten? Wähle auf der Sprint-Seite „Pfeilduell“ aus und klicke auf „Bearbeiten“, um deine Trainingswertung jederzeit anzupassen.',
+  'whatsNew.gotIt': 'Verstanden',
 }

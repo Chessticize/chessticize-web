@@ -459,6 +459,23 @@ export const en = {
   'diagnosis.cause.positional_or_endgame': 'Positional / Endgame',
   'diagnosis.recognitionShort': 'Caught',
   'diagnosis.mistakesPerGameShort': 'Blunders / g',
+
+  // What's New (Arrow Duel rating recalibration)
+  'whatsNew.badge': "What's New",
+  'whatsNew.bannerTitle': 'Arrow Duel ratings have been recalibrated',
+  'whatsNew.bannerSummary': '4M+ Arrow Duel puzzles now use Maia-3 human-calibrated ratings so every bracket reflects real two-arrow difficulty.',
+  'whatsNew.readDetails': 'Learn more',
+  'whatsNew.dismissAria': "Dismiss What's New",
+  'whatsNew.settingsButton': "What's New",
+  'whatsNew.dialogTitle': "What's New: Arrow Duel Ratings",
+  'whatsNew.dialogMeta': 'November 2026 · 4M+ Online Puzzles',
+  'whatsNew.whatChangedTitle': 'What changed',
+  'whatsNew.whatChangedBody': 'Arrow Duel ratings across 4M+ online puzzles (600–2800) are now calibrated specifically for two-arrow comparison using Maia-3 human move preferences. Intuitive giveaways have moved to lower brackets, while deceptive traps moved up. Standard puzzle ratings are unchanged.',
+  'whatsNew.eloImpactTitle': 'What this means for your Elo',
+  'whatsNew.eloImpactBody': 'Your existing Arrow Duel Elo was not reset or altered. Because easy giveaways were cleared out of mid- and high-rating brackets, puzzles at your current rating may feel a bit sharper at first—your Elo will naturally settle to the updated scale over a few sprints.',
+  'whatsNew.adjustTipTitle': 'Adjust anytime',
+  'whatsNew.adjustTipBody': 'Want an easier or tougher starting point right away? Select Arrow Duel on the Puzzle Sprint page and click Edit to adjust your training rating anytime.',
+  'whatsNew.gotIt': 'Got it',
 } as const
 
 export type TranslationKey = keyof typeof en
