@@ -28,6 +28,7 @@ const mockUseUserContext = vi.mocked(useUserContext)
 describe("PuzzlesPage", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    window.history.replaceState({}, "", "/puzzles")
     mockUseUserContext.mockReturnValue({
       user: {
         id: "user-1",
@@ -54,16 +55,16 @@ describe("PuzzlesPage", () => {
     render(<PuzzlesPage />)
 
     expect(await screen.findByText("chess.com / bob")).toBeInTheDocument()
-    expect(screen.getAllByText("OPPONENT BLUNDER MISSED").length).toBeGreaterThan(0)
+    expect(screen.getAllByText("Missed opponent blunder").length).toBeGreaterThan(0)
     expect(screen.getAllByRole("link", { name: /details/i }).some(link => link.getAttribute("href") === "/puzzles/puzzle%2F1")).toBe(true)
-    expect(screen.getByText("Showing 1-20 of 24")).toBeInTheDocument()
+    expect(screen.getByText("Showing 1–20 of 24")).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole("button", { name: /next/i }))
 
     await waitFor(() => {
       expect(mockGetPuzzles).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 20, limit: 20 }))
     })
-    expect(await screen.findByText("Showing 21-24 of 24")).toBeInTheDocument()
+    expect(await screen.findByText("Showing 21–24 of 24")).toBeInTheDocument()
   })
 
   it("sends theme and tag filters to the v2 puzzle list", async () => {
@@ -94,13 +95,39 @@ describe("PuzzlesPage", () => {
 
     render(<PuzzlesPage />)
 
-    expect(await screen.findByText("Showing 1-20 of 24")).toBeInTheDocument()
+    expect(await screen.findByText("Showing 1–20 of 24")).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: /next/i }))
 
     expect(await screen.findByText("Could not load puzzles")).toBeInTheDocument()
-    expect(screen.queryByText("Showing 1-20 of 24")).not.toBeInTheDocument()
+    expect(screen.queryByText("Showing 1–20 of 24")).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /next/i })).not.toBeInTheDocument()
     expect(screen.getByText("0 puzzles")).toBeInTheDocument()
+  })
+
+  it("sends Opening view, difficulty range and difficulty sort to the v2 puzzle list", async () => {
+    mockGetPuzzles.mockResolvedValue(puzzlesResponse({ total_count: 1, offset: 0 }))
+
+    render(<PuzzlesPage />)
+
+    await screen.findByText("chess.com / bob")
+    await userEvent.click(screen.getByRole("button", { name: "Opening puzzles" }))
+    await waitFor(() => {
+      expect(mockGetPuzzles).toHaveBeenLastCalledWith(expect.objectContaining({ phase_tag: "opening", offset: 0 }))
+    })
+    expect(screen.getByRole("button", { name: "Opening puzzles" })).toHaveAttribute("aria-pressed", "true")
+
+    await userEvent.type(screen.getByLabelText("Difficulty Min"), "1650")
+    await userEvent.click(screen.getByRole("button", { name: /apply/i }))
+    await waitFor(() => {
+      expect(mockGetPuzzles).toHaveBeenLastCalledWith(expect.objectContaining({ phase_tag: "opening", min_difficulty: 1650 }))
+    })
+
+    await userEvent.click(screen.getByTestId("sort-difficulty"))
+    await waitFor(() => {
+      expect(mockGetPuzzles).toHaveBeenLastCalledWith(expect.objectContaining({ sort: "difficulty_desc" }))
+    })
+    expect(window.location.search).toBe("?phase_tag=opening&min_difficulty=1650&sort=difficulty_desc")
+    window.history.replaceState({}, "", "/puzzles")
   })
 
   it("hydrates tags and time_class deep-link params on mount without firing an unfiltered fetch", async () => {
@@ -156,3 +183,25 @@ function puzzlesResponse({ total_count, offset, id = "puzzle-1" }: { total_count
     limit: 20,
   }
 }
+
+describe("PuzzlesPage offset restore", () => {
+  it("falls back to the first page when a URL offset is past the results", async () => {
+    window.history.replaceState({}, "", "/puzzles?offset=100")
+    vi.mocked(useUserContext).mockReturnValue({
+      user: { id: "user-1", email: "u@example.com", registered_at: "", updated_at: "", last_sign_in_at: "", elos: [], chess_profiles: [] },
+      isLoading: false,
+      error: null,
+      refreshUser: vi.fn(),
+      updateChessProfiles: vi.fn(),
+    } as unknown as ReturnType<typeof useUserContext>)
+    vi.mocked(getPuzzles).mockImplementation(async (params) => puzzlesResponse({ total_count: 5, offset: params?.offset ?? 0 }))
+
+    render(<PuzzlesPage />)
+
+    await waitFor(() => {
+      expect(vi.mocked(getPuzzles)).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 0 }))
+    })
+    expect(await screen.findByText("Showing 1–5 of 5")).toBeInTheDocument()
+    window.history.replaceState({}, "", "/puzzles")
+  })
+})

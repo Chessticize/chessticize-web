@@ -103,9 +103,9 @@ test.describe('Migrated v2 signed-in read routes', () => {
 
     await page.goto('/puzzles')
     await expect(page.getByRole('heading', { name: 'My Puzzles' })).toBeVisible()
-    await expect(page.getByRole('cell', { name: /OPPONENT BLUNDER MISSED/ })).toBeVisible()
+    await expect(page.getByRole('cell', { name: /Missed opponent blunder/ })).toBeVisible()
     await expect(page.locator('table a[href="/puzzles/puzzle-1"]')).toBeVisible()
-    await expect(page.getByText('Showing 1-1 of 1')).toBeVisible()
+    await expect(page.getByText('Showing 1–1 of 1')).toBeVisible()
     await attachScreenshot(page, testInfo, 'puzzles-v2-loaded')
     await expectNoHorizontalOverflow(page)
 
@@ -114,6 +114,74 @@ test.describe('Migrated v2 signed-in read routes', () => {
     expect(puzzlesRequests).toHaveLength(1)
     expect(new URL(puzzlesRequests[0]).pathname).toBe('/api/v2/me/puzzles')
     expect(legacyRequests).toEqual([])
+  })
+
+  test('puzzle library filters by Opening and Recommended views and sorts by difficulty', async ({ page }, testInfo) => {
+    const puzzlesRequests: URL[] = []
+    await page.route('**/api/v2/me/puzzles**', async (route) => {
+      puzzlesRequests.push(new URL(route.request().url()))
+      await fulfillJSON(route, corePuzzlesResponse())
+    })
+    const lastRequest = () => puzzlesRequests[puzzlesRequests.length - 1].searchParams
+
+    await page.goto('/puzzles?phase_tag=opening')
+    await expect(page.getByRole('heading', { name: 'My Puzzles' })).toBeVisible()
+    await expect(page.getByTestId('puzzle-view-opening')).toHaveAttribute('aria-pressed', 'true')
+    expect(lastRequest().get('phase_tag')).toBe('opening')
+    const table = page.locator('table')
+    await expect(table.getByText('1,650')).toBeVisible()
+    await expect(table.getByTestId('puzzle-recommended')).toHaveCount(1)
+    await attachScreenshot(page, testInfo, 'puzzles-opening-view')
+
+    await page.getByTestId('puzzle-view-recommended').click()
+    await expect(page.getByTestId('puzzle-view-recommended')).toHaveAttribute('aria-pressed', 'true')
+    await expect.poll(() => lastRequest().get('recommended')).toBe('true')
+    expect(lastRequest().get('phase_tag')).toBeNull()
+    await expect(table.getByTestId('puzzle-recommended')).toHaveCount(0)
+    await attachScreenshot(page, testInfo, 'puzzles-recommended-view')
+    await expect(page).toHaveURL(/\/puzzles\?recommended=true$/)
+
+    await page.getByTestId('sort-difficulty').click()
+    await expect.poll(() => lastRequest().get('sort')).toBe('difficulty_desc')
+    await expect(page).toHaveURL(/recommended=true&sort=difficulty_desc/)
+    await expect(page.locator('th[aria-sort="descending"]')).toBeVisible()
+
+    await page.getByLabel('Difficulty Min').fill('1500')
+    await page.getByRole('button', { name: 'Apply' }).click()
+    await expect.poll(() => lastRequest().get('min_difficulty')).toBe('1500')
+    await expectNoHorizontalOverflow(page)
+
+    await page.getByTestId('puzzle-view-all').click()
+    await expect.poll(() => lastRequest().get('recommended')).toBeNull()
+    await expect(table.getByText('Not rated')).toBeAttached()
+    await attachScreenshot(page, testInfo, 'puzzles-all-view-sorted')
+
+    await page.setViewportSize({ width: 900, height: 900 })
+    await attachScreenshot(page, testInfo, 'puzzles-900')
+    await expectNoHorizontalOverflow(page)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(page.getByTestId('puzzle-card').first()).toBeVisible()
+    await attachScreenshot(page, testInfo, 'puzzles-mobile-cards')
+    await expectNoHorizontalOverflow(page)
+
+    await page.evaluate(() => window.localStorage.setItem('chessticize_locale_preference', 'zh-Hans'))
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.reload()
+    await expect(page.getByRole('heading', { name: '我的习题' })).toBeVisible()
+    await expect(page.getByTestId('puzzle-view-opening')).toHaveText('开局习题')
+    await attachScreenshot(page, testInfo, 'puzzles-zh-hans')
+
+    await page.evaluate(() => {
+      window.localStorage.setItem('chessticize_locale_preference', 'de')
+      document.cookie = 'chessticize_locale=de; path=/'
+    })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.reload()
+    await expect(page.getByTestId('puzzle-view-recommended')).toHaveText('Zum Wiederholen empfohlen')
+    await expect(page.getByTestId('puzzle-view-all')).toHaveAttribute('aria-pressed', 'true')
+    await attachScreenshot(page, testInfo, 'puzzles-de-mobile')
+    await expectNoHorizontalOverflow(page)
   })
 
   test('renders Game Review from bundled v2 insights', async ({ page }, testInfo) => {
@@ -692,6 +760,28 @@ function puzzlesResponse() {
       },
     ],
     total_count: 1,
+    offset: 0,
+    limit: 20,
+  }
+}
+
+function corePuzzlesResponse() {
+  const base = puzzlesResponse().puzzles[0]
+  return {
+    puzzles: [
+      {
+        ...base,
+        id: 'puzzle-core',
+        theme: 'opponent_mistake_missed',
+        phase_tag: 'opening',
+        puzzle_kind: 'line',
+        difficulty_rating: 1650,
+        rating_source: 'maia2_sf_v2',
+        recommended_for_review: true,
+      },
+      { ...base, id: 'puzzle-legacy', theme: 'own_blunder_punished', theme_group: 'own_mistake_punished' },
+    ],
+    total_count: 2,
     offset: 0,
     limit: 20,
   }

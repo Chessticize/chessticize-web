@@ -15,6 +15,12 @@ export interface PuzzleListParams extends GameListParams {
   game_phase?: string
   theme_groups?: string
   tags?: string
+  /** Core phase tag; `opening` selects the app's "Opening Puzzles". */
+  phase_tag?: "opening" | "middlegame" | "endgame"
+  min_difficulty?: number
+  max_difficulty?: number
+  recommended?: boolean
+  sort?: "difficulty_asc" | "difficulty_desc"
 }
 
 export interface ReviewQueueListParams {
@@ -113,6 +119,12 @@ export interface V2PuzzleListItem {
   puzzle_color: string
   zugzwang: boolean
   tags: string[]
+  /** Present on puzzles extracted with the shared core rules; absent on older puzzles. */
+  puzzle_kind?: "line" | "arrow_duel"
+  phase_tag?: "opening" | "middlegame" | "endgame"
+  difficulty_rating?: number
+  rating_source?: string
+  recommended_for_review?: boolean
   game: V2PuzzleGameSummary
   created_at: string
   updated_at: string
