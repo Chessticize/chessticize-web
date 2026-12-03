@@ -153,8 +153,8 @@ export function ColorPerformanceChart({ data }: ColorPerformanceChartProps) {
 
       <div className="space-y-2.5">
         {chartData.map((entry) => (
-          <div key={entry.color} className="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-lg">
-            <div className="flex items-center gap-2.5">
+          <div key={entry.color} className="flex items-center justify-between gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg dark:bg-[#262628] dark:border-[#38383A]">
+            <div className="flex shrink-0 items-center gap-2.5">
               <div
                 className="w-4 h-4 rounded-full border-2"
                 style={{
@@ -165,8 +165,8 @@ export function ColorPerformanceChart({ data }: ColorPerformanceChartProps) {
               <span className="font-medium text-sm text-slate-900">{entry.color}</span>
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="text-right tabular-nums">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="min-w-0 text-right tabular-nums">
                 <div className="text-sm font-semibold text-slate-900">
                   {entry.total} total opportunities
                 </div>

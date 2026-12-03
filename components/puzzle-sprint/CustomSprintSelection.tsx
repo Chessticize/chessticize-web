@@ -7,7 +7,10 @@ import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
-import { Settings, Play, Clock, Target, Zap } from "lucide-react"
+import { Settings, Play, Clock, Target, Zap, ArrowLeft } from "lucide-react"
+import Navigation from "@/components/navigation"
+import { MobileContainer } from "@/components/ui/mobile-layout"
+import { useI18n } from "@/components/i18n/i18n-provider"
 import {
   VALID_THEMES,
   VALID_PER_PUZZLE_TIMES,
@@ -40,6 +43,7 @@ interface CustomSprintSelectionProps {
 
 export function CustomSprintSelection({ onStartSprint, onCancel, initialConfig }: CustomSprintSelectionProps) {
   const { user } = useUserContext()
+  const { t } = useI18n()
 
   // Get the most recent custom sprint configuration
   const getMostRecentConfig = (): CustomSprintConfig => {
@@ -182,20 +186,18 @@ export function CustomSprintSelection({ onStartSprint, onCancel, initialConfig }
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-      <div className="max-w-5xl mx-auto">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 sm:mb-8 gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">Custom Sprint</h1>
-            <p className="text-sm sm:text-base text-slate-500 mt-1">Create your personalized puzzle sprint</p>
-          </div>
-          <Button variant="outline" className="self-start sm:self-auto bg-white border-slate-200 text-slate-700 hover:bg-slate-50" onClick={onCancel}>
-            Cancel
+    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#0B0D12]">
+      <Navigation />
+      <MobileContainer padding="lg" className="flex-1 pb-24 lg:pb-12">
+        {/* Header: the app-wide back arrow + title. */}
+        <div className="mb-6 flex items-center gap-3">
+          <Button type="button" variant="outline" size="sm" aria-label={t("common.back")} title={t("common.back")} onClick={onCancel} className="h-9 w-9 shrink-0 p-0 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#38383A] dark:bg-[#262628] dark:text-[#F2F2F7]">
+            <ArrowLeft className="h-4 w-4" />
           </Button>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-[#F2F2F7]">{t("sprint.customName")}</h1>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className={previousConfigs.length > 0 ? "grid grid-cols-1 lg:grid-cols-2 gap-6" : "grid max-w-2xl grid-cols-1 gap-6"}>
           {/* Configuration Panel */}
           <Card className="bg-white border-slate-200 shadow-sm">
             <CardHeader>
@@ -352,6 +354,7 @@ export function CustomSprintSelection({ onStartSprint, onCancel, initialConfig }
           </Card>
 
           {/* Previous Configurations */}
+          {previousConfigs.length > 0 && (
           <Card className="bg-white border-slate-200 shadow-sm">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base font-semibold tracking-tight text-slate-900">
@@ -360,13 +363,7 @@ export function CustomSprintSelection({ onStartSprint, onCancel, initialConfig }
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {previousConfigs.length === 0 ? (
-                <div className="text-center py-8 text-slate-500">
-                  <Target className="h-8 w-8 text-slate-300 mx-auto mb-3" />
-                  <p className="text-sm font-medium text-slate-700">No previous custom sprints found</p>
-                  <p className="text-xs text-slate-500 mt-1">Create your first custom sprint on the left.</p>
-                </div>
-              ) : (
+              {(
                 <div className="divide-y divide-slate-100">
                   {previousConfigs.map(({ eloType, config: prevConfig, elo, updatedAt }) => (
                     <div
@@ -412,8 +409,9 @@ export function CustomSprintSelection({ onStartSprint, onCancel, initialConfig }
               )}
             </CardContent>
           </Card>
+          )}
         </div>
-      </div>
+      </MobileContainer>
     </div>
   )
 }

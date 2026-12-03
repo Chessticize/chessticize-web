@@ -32,6 +32,9 @@ import { useUserContext } from "@/hooks/useUserContext"
 import { useI18n } from "@/components/i18n/i18n-provider"
 import { LanguageSwitcher } from "@/components/i18n/language-switcher"
 import { BoardThemeSelector } from "@/components/settings/board-theme-selector"
+import { SprintSettings } from "@/components/settings/sprint-settings"
+import { ReviewReminderSettings } from "@/components/settings/review-reminder-settings"
+import { GamePuzzleSettings } from "@/components/settings/game-puzzle-settings"
 import { WhatsNewDialog } from "@/components/whats-new-notice"
 import { deleteChessProfile, getChessProfiles } from "@/lib/api/auth"
 import { toast } from "@/hooks/use-toast"
@@ -181,18 +184,7 @@ export default function SettingsPage() {
                 <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-[#F2F2F7]">
                   {t("settings.title")}
                 </h1>
-                <p className="text-sm sm:text-base text-slate-500 dark:text-[#AEAEB2] mt-1">
-                  {t("settings.subtitle")}
-                </p>
               </div>
-              <Button
-                onClick={logout}
-                variant="outline"
-                size="sm"
-                className="shrink-0 bg-white dark:bg-[#1C1C1E] text-red-600 dark:text-[#FF6961] border-slate-200 dark:border-[#38383A] hover:bg-red-50 dark:hover:bg-red-950/40 hover:border-red-200 text-sm"
-              >
-                {t("common.signOut")}
-              </Button>
             </div>
 
             <Card className="mb-6 bg-white dark:bg-[#1C1C1E] border-slate-200 dark:border-[#38383A] shadow-sm">
@@ -203,9 +195,6 @@ export default function SettingsPage() {
                       <Globe className="h-4 w-4 text-blue-600 dark:text-[#4DA3FF]" />
                       <span>{t("language.sectionTitle")}</span>
                     </CardTitle>
-                    <CardDescription className="mt-1 text-sm text-slate-500 dark:text-[#AEAEB2]">
-                      {t("language.sectionDescription")}
-                    </CardDescription>
                   </div>
                   <LanguageSwitcher />
                 </div>
@@ -213,6 +202,12 @@ export default function SettingsPage() {
             </Card>
 
             <BoardThemeSelector />
+
+            <SprintSettings />
+
+            <GamePuzzleSettings />
+
+            <ReviewReminderSettings />
 
             {(successMessage || userError || profileError) && (
               <div className="mb-6 space-y-3">
@@ -245,9 +240,6 @@ export default function SettingsPage() {
                       <User className="h-4 w-4 text-blue-600 dark:text-[#4DA3FF]" />
                       <span>{t("settings.chessProfiles")}</span>
                     </CardTitle>
-                    <CardDescription className="mt-1 text-sm text-slate-500 dark:text-[#AEAEB2]">
-                      {t("settings.chessProfilesDesc")}
-                    </CardDescription>
                   </div>
                   <Button
                     onClick={() => setShowCreateForm(true)}
@@ -531,6 +523,11 @@ export default function SettingsPage() {
                 </div>
               </CardContent>
             </Card>
+            <div className="mt-2 flex justify-center">
+              <Button onClick={logout} variant="outline" className="w-full sm:w-auto bg-white dark:bg-[#1C1C1E] text-red-600 dark:text-[#FF6961] border-slate-200 dark:border-[#38383A] hover:bg-red-50 dark:hover:bg-red-950/40 hover:border-red-200" data-testid="settings-sign-out">
+                {t("common.signOut")}
+              </Button>
+            </div>
           </MobileContainer>
 
           <Footer hideOnMobile={true} />

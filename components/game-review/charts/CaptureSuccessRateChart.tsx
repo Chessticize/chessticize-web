@@ -1,5 +1,6 @@
 "use client"
 
+import { CompactThemeRows } from "./CompactThemeRows"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, Cell } from "recharts"
 import { Badge } from "@/components/ui/badge"
 import { BarChart3 } from "lucide-react"
@@ -68,6 +69,14 @@ export function CaptureSuccessRateChart({ caughtData, missedData }: CaptureSucce
     .filter(item => item.total >= 3)
     .sort((a, b) => b.total - a.total)
     .slice(0, 10)
+
+  if (chartData.length === 1) {
+    return (
+      <CompactThemeRows
+        rows={chartData.map((entry) => ({ name: entry.theme, value: `${Math.round(entry.successRate)}%`, detail: `${entry.caught}/${entry.total}` }))}
+      />
+    )
+  }
 
   const getBarColor = (rate: number) => {
     if (rate >= 80) return '#059669'

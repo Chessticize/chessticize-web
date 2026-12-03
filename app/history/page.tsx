@@ -117,6 +117,8 @@ export default function PuzzleHistoryPage() {
     const accuracy = total > 0 ? Math.round((solved / total) * 100) : 0
     return { total, solved, missed: total - solved, accuracy }
   }, [filteredAttempts])
+  // Filters stay while any is active, so a filter that empties the list can be undone.
+  const hasHistory = summary.total > 0 || resultFilter !== "all" || contextFilter !== "all" || modeFilter !== "all"
 
   return (
     <ProtectedRoute>
@@ -212,16 +214,15 @@ export default function PuzzleHistoryPage() {
                     <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-[#F2F2F7]">
                       {t("history.title")}
                     </h1>
-                    <p className="text-sm sm:text-base text-slate-500 dark:text-[#AEAEB2] mt-1">
-                      {t("history.subtitle")}
-                    </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-                    <div className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-[#38383A] px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 dark:text-[#D1D1D6] tabular-nums">
-                      <History className="h-3.5 w-3.5 text-blue-600 dark:text-[#4DA3FF]" />
-                      <span>{t("history.attemptsCount", { count: summary.total })}</span>
-                    </div>
+                    {hasHistory && (
+                      <div className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-[#38383A] px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 dark:text-[#D1D1D6] tabular-nums">
+                        <History className="h-3.5 w-3.5 text-blue-600 dark:text-[#4DA3FF]" />
+                        <span>{t("history.attemptsCount", { count: summary.total })}</span>
+                      </div>
+                    )}
                     {summary.total > 0 && (
                       <div className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-[#38383A] px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 dark:text-[#D1D1D6] tabular-nums">
                         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-[#4CD964]" />
@@ -231,7 +232,8 @@ export default function PuzzleHistoryPage() {
                   </div>
                 </div>
 
-                {/* Clean Pill Filter Bar */}
+                {/* Clean Pill Filter Bar (only once there is something to filter) */}
+                {hasHistory && (
                 <div className="mb-5 flex flex-wrap items-center gap-3">
                   <SegmentedPills
                     label={t("history.resultFilter")}
@@ -264,6 +266,7 @@ export default function PuzzleHistoryPage() {
                     ]}
                   />
                 </div>
+                )}
 
                 <Card className="bg-white dark:bg-[#1C1C1E] border-slate-200 dark:border-[#38383A] shadow-sm overflow-hidden">
                   <CardContent className="p-0">

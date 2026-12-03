@@ -1,15 +1,17 @@
 "use client"
 
 import React from 'react'
-import { Clock } from 'lucide-react'
+import { Clock, Pause } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 
 interface SprintTimerProps {
   timeRemaining: number
   className?: string
+  /** Shown dimmed with a pause icon while the clock is stopped. */
+  paused?: boolean
 }
 
-export function SprintTimer({ timeRemaining, className = '' }: SprintTimerProps) {
+export function SprintTimer({ timeRemaining, className = '', paused = false }: SprintTimerProps) {
   const formatTime = (seconds: number): string => {
     const minutes = Math.floor(seconds / 60)
     const remainingSeconds = seconds % 60
@@ -29,8 +31,12 @@ export function SprintTimer({ timeRemaining, className = '' }: SprintTimerProps)
   }
 
   return (
-    <div className={`flex items-center space-x-2 ${className}`}>
-      <Clock className={`h-4 w-4 ${getTimerIcon(timeRemaining)}`} />
+    <div className={`flex items-center space-x-2 ${paused ? 'opacity-60' : ''} ${className}`} data-paused={paused || undefined}>
+      {paused ? (
+        <Pause className={`h-4 w-4 ${getTimerIcon(timeRemaining)}`} aria-hidden="true" />
+      ) : (
+        <Clock className={`h-4 w-4 ${getTimerIcon(timeRemaining)}`} />
+      )}
       <Badge 
         variant="secondary" 
         className={`font-mono text-lg px-3 py-1 ${getTimerColor(timeRemaining)}`}

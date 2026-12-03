@@ -10,6 +10,7 @@ import type {
   V2GameReviewDiagnosis,
 } from "@/hooks/useGameReviewData"
 import { useI18n } from "@/components/i18n/i18n-provider"
+import { TrainingFocusCard } from "./TrainingFocusCard"
 
 interface WeaknessDiagnosisSectionProps {
   diagnosis?: V2GameReviewDiagnosis
@@ -35,6 +36,7 @@ export function WeaknessDiagnosisSection({
   if (!diagnosis) return null
 
   const hasAnySignal =
+    Boolean(diagnosis.blind_spots) ||
     diagnosis.priority_weaknesses.length > 0 ||
     diagnosis.own_mistake_causes.length > 0 ||
     diagnosis.time_class_breakdown.length > 0 ||
@@ -78,7 +80,21 @@ export function WeaknessDiagnosisSection({
     }
   }
 
-  const clock = diagnosis.clock_breakdown
+  const legacyClock = diagnosis.clock_breakdown
+  // The core diagnosis has clock shares even when the per-move clock rollup is empty; use them so
+  // this card never says "no clock data" next to a Training focus that quotes those shares.
+  const coreClock = diagnosis.blind_spots?.diagnosis.clockTimingBreakdown
+  const useCore = legacyClock.total_with_clock === 0 && (coreClock?.knownClockOwnMistakes ?? 0) > 0
+  const clock = useCore && coreClock
+    ? {
+        ...legacyClock,
+        total_with_clock: coreClock.knownClockOwnMistakes,
+        time_trouble_rate: coreClock.knownShares.time_trouble,
+        impulsive_rate: coreClock.knownShares.impulsive,
+        deliberate_rate: coreClock.knownShares.deliberate,
+        avg_time_spent_sec: 0,
+      }
+    : legacyClock
 
   return (
     <section aria-label={t("diagnosis.sectionTitle")} className="space-y-4">
@@ -87,8 +103,11 @@ export function WeaknessDiagnosisSection({
       </h2>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* 1. Priority Tactical Blindspots (Smoothed Impact Ranking) */}
-        {diagnosis.priority_weaknesses.length > 0 && (
+        {/* 1. In-game blind spots: the shared core diagnosis when computed for this filter,
+            otherwise the server's capture-rate ranking. */}
+        {diagnosis.blind_spots ? (
+          <TrainingFocusCard blindSpots={diagnosis.blind_spots} timeClassSuffix={timeClassSuffix} />
+        ) : diagnosis.priority_weaknesses.length > 0 && (
           <Card className="bg-white border-slate-200 shadow-sm">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base font-semibold tracking-tight text-slate-900">
@@ -248,7 +267,7 @@ export function WeaknessDiagnosisSection({
           </Card>
         )}
 
-        {/* 4. Clock & Timing Diagnosis (Time Trouble vs Impulsive vs Calculation Gap) */}
+        {/* 4. Clock & Timing Diagnosis (Time trouble vs Impulsive vs Deliberate) */}
         <Card className="bg-white border-slate-200 shadow-sm">
           <CardHeader className="pb-3 flex-row items-center justify-between space-y-0">
             <CardTitle className="flex items-center gap-2 text-base font-semibold tracking-tight text-slate-900">
@@ -269,13 +288,13 @@ export function WeaknessDiagnosisSection({
                 <div className="h-3 w-full rounded-full bg-slate-100 overflow-hidden flex">
                   {clock.time_trouble_rate > 0 && (
                     <div
-                      className="h-full bg-amber-500"
+                      className="h-full bg-red-500"
                       style={{ width: `${(clock.time_trouble_rate * 100).toFixed(1)}%` }}
                     />
                   )}
                   {clock.impulsive_rate > 0 && (
                     <div
-                      className="h-full bg-rose-500"
+                      className="h-full bg-amber-500"
                       style={{ width: `${(clock.impulsive_rate * 100).toFixed(1)}%` }}
                     />
                   )}
@@ -289,36 +308,36 @@ export function WeaknessDiagnosisSection({
 
                 <div className="grid grid-cols-3 gap-3 tabular-nums">
                   <div className="rounded-lg border border-slate-100 p-2.5">
-                    <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                      <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
-                      <span className="truncate">{t("diagnosis.timeTrouble")}</span>
+                    <div className="flex items-start gap-1.5 text-xs leading-tight text-slate-600">
+                      <span className="h-2 w-2 rounded-full bg-red-500 shrink-0" />
+                      <span>{t("diagnosis.timeTrouble")}</span>
                     </div>
                     <div className="mt-1 text-lg font-semibold text-slate-900">
                       {Math.round(clock.time_trouble_rate * 100)}%
                     </div>
-                    <div className="text-xs text-slate-500">{clock.time_trouble_count}</div>
+                    {!useCore && <div className="text-xs text-slate-500">{clock.time_trouble_count}</div>}
                   </div>
 
                   <div className="rounded-lg border border-slate-100 p-2.5">
-                    <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                      <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0" />
-                      <span className="truncate">{t("diagnosis.impulsive")}</span>
+                    <div className="flex items-start gap-1.5 text-xs leading-tight text-slate-600">
+                      <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
+                      <span>{t("diagnosis.impulsive")}</span>
                     </div>
                     <div className="mt-1 text-lg font-semibold text-slate-900">
                       {Math.round(clock.impulsive_rate * 100)}%
                     </div>
-                    <div className="text-xs text-slate-500">{clock.impulsive_count}</div>
+                    {!useCore && <div className="text-xs text-slate-500">{clock.impulsive_count}</div>}
                   </div>
 
                   <div className="rounded-lg border border-slate-100 p-2.5">
-                    <div className="flex items-center gap-1.5 text-xs text-slate-600">
+                    <div className="flex items-start gap-1.5 text-xs leading-tight text-slate-600">
                       <span className="h-2 w-2 rounded-full bg-blue-500 shrink-0" />
-                      <span className="truncate">{t("diagnosis.deliberate")}</span>
+                      <span>{t("diagnosis.deliberate")}</span>
                     </div>
                     <div className="mt-1 text-lg font-semibold text-slate-900">
                       {Math.round(clock.deliberate_rate * 100)}%
                     </div>
-                    <div className="text-xs text-slate-500">{clock.deliberate_count}</div>
+                    {!useCore && <div className="text-xs text-slate-500">{clock.deliberate_count}</div>}
                   </div>
                 </div>
               </div>

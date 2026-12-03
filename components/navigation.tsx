@@ -6,27 +6,30 @@ import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Target,
-  Brain,
+  RotateCcw,
   History,
-  BarChart3,
   Settings,
   ArrowLeft,
+  type LucideIcon,
 } from "lucide-react"
+import { CheckerboardIcon } from "@/components/icons/CheckerboardIcon"
 import { useI18n } from "@/components/i18n/i18n-provider"
 import { LanguageSwitcher } from "@/components/i18n/language-switcher"
 import type { TranslationKey } from "@/lib/i18n"
+import { useReviewDueCount } from "@/hooks/useReviewDueCount"
 
 const navigationItems: ReadonlyArray<{
   href: string
   matchPrefixes?: readonly string[]
   labelKey: TranslationKey
-  icon: typeof Target
+  icon: LucideIcon | typeof CheckerboardIcon
 }> = [
-  { href: "/puzzle-sprint", matchPrefixes: ["/puzzle-sprint", "/dashboard"], labelKey: "nav.puzzleSprint", icon: Target },
-  { href: "/review-queue", labelKey: "nav.reviewQueue", icon: Brain },
-  { href: "/history", labelKey: "nav.history", icon: History },
-  { href: "/game-review", matchPrefixes: ["/game-review", "/games", "/puzzles"], labelKey: "nav.gameReview", icon: BarChart3 },
-  { href: "/settings", labelKey: "nav.settings", icon: Settings },
+  // The app's tab bar: Practice · Review · Games · History · Settings, with its icons.
+  { href: "/puzzle-sprint", matchPrefixes: ["/puzzle-sprint", "/dashboard"], labelKey: "tabs.practice", icon: Target },
+  { href: "/review-queue", labelKey: "tabs.review", icon: RotateCcw },
+  { href: "/games", matchPrefixes: ["/game-review", "/games", "/puzzles", "/openings"], labelKey: "tabs.games", icon: CheckerboardIcon },
+  { href: "/history", labelKey: "tabs.history", icon: History },
+  { href: "/settings", labelKey: "tabs.settings", icon: Settings },
 ]
 
 interface NavigationProps {
@@ -40,6 +43,8 @@ export default function Navigation({ showBackButton = false, onBackClick, title 
   const router = useRouter()
   const [pendingHref, setPendingHref] = useState<string | null>(null)
   const { t } = useI18n()
+  const dueCount = useReviewDueCount()
+  const badgeFor = (href: string) => (href === "/review-queue" && dueCount > 0 ? (dueCount > 99 ? "99+" : String(dueCount)) : null)
 
   // Warm all 5 primary tab routes in the client router cache for instant tab switches
   useEffect(() => {
@@ -82,9 +87,9 @@ export default function Navigation({ showBackButton = false, onBackClick, title 
       <nav
         className={`${
           showBackButton ? "block" : "hidden lg:block"
-        } sticky top-0 z-40 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur border-b border-slate-200 dark:border-[#38383A] px-4 py-3`}
+        } sticky top-0 z-40 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur border-b border-slate-200 dark:border-[#38383A] py-3`}
       >
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center space-x-3 min-w-0">
             {showBackButton && (
               <Button
@@ -131,6 +136,12 @@ export default function Navigation({ showBackButton = false, onBackClick, title 
                   >
                     <Icon className="h-4 w-4 shrink-0" />
                     <span>{t(item.labelKey)}</span>
+                    {badgeFor(item.href) && (
+                      <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-semibold leading-[18px] text-white tabular-nums" data-testid="review-due-badge">
+                        <span aria-hidden="true">{badgeFor(item.href)}</span>
+                        <span className="sr-only">{t("tabs.reviewBadgeA11y", { count: String(dueCount) })}</span>
+                      </span>
+                    )}
                   </Link>
                 </Button>
               )
@@ -165,7 +176,15 @@ export default function Navigation({ showBackButton = false, onBackClick, title 
                       : "text-slate-500 dark:text-[#AEAEB2]"
                   }`}
                 >
-                  <Icon className="h-5 w-5 mb-0.5 shrink-0" />
+                  <span className="relative">
+                    <Icon className="h-5 w-5 mb-0.5 shrink-0" />
+                    {badgeFor(item.href) && (
+                      <span className="absolute -right-3 -top-1.5 min-w-[18px] rounded-full bg-red-600 px-1 text-center text-[10px] font-semibold leading-[16px] text-white tabular-nums" data-testid="review-due-badge-mobile">
+                        <span aria-hidden="true">{badgeFor(item.href)}</span>
+                        <span className="sr-only">{t("tabs.reviewBadgeA11y", { count: String(dueCount) })}</span>
+                      </span>
+                    )}
+                  </span>
                   <span className="text-[11px] font-medium truncate max-w-full">
                     {t(item.labelKey)}
                   </span>

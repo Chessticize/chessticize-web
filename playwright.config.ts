@@ -17,6 +17,8 @@ export default defineConfig({
     baseURL: `http://${host}:${port}`,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // page.route can't see requests a service worker makes; e2e/pwa.spec.ts opts back in.
+    serviceWorkers: 'block',
   },
   webServer: {
     command: `./node_modules/.bin/next build && ./node_modules/.bin/next start -H ${host} -p ${port}`,

@@ -3,7 +3,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import {
-  Brain,
   CalendarClock,
   CheckCircle2,
   ChevronDown,
@@ -414,27 +413,6 @@ function ReviewQueueContent() {
                     <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-[#F2F2F7]">
                       {t("reviewQueue.title")}
                     </h1>
-                    <p className="text-sm sm:text-base text-slate-500 dark:text-[#AEAEB2] mt-1">
-                      {t("reviewQueue.subtitle")}
-                    </p>
-                  </div>
-                  <div
-                    className={cn(
-                      "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border self-start sm:self-auto text-sm font-medium tabular-nums",
-                      dueNow > 0
-                        ? "bg-blue-50 dark:bg-[#0B2A4D] border-blue-200 dark:border-[#16467A] text-blue-700 dark:text-[#4DA3FF]"
-                        : "bg-white dark:bg-[#1C1C1E] border-slate-200 dark:border-[#38383A] text-slate-600 dark:text-[#AEAEB2] shadow-xs",
-                    )}
-                  >
-                    <Brain
-                      className={cn(
-                        "h-4 w-4",
-                        dueNow > 0
-                          ? "text-blue-600 dark:text-[#4DA3FF]"
-                          : "text-slate-400 dark:text-[#8E8E93]",
-                      )}
-                    />
-                    <span>{t("reviewQueue.dueNowCount", { count: dueNow.toLocaleString() })}</span>
                   </div>
                 </div>
               </div>
@@ -459,7 +437,7 @@ function ReviewQueueContent() {
                     <div
                       role="tablist"
                       aria-label="Review categories"
-                      className="inline-flex flex-wrap items-center rounded-xl bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-[#38383A] p-1 shadow-2xs self-start"
+                      className="inline-flex max-w-full items-center overflow-x-auto rounded-xl bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-[#38383A] p-1 shadow-2xs self-start [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                     >
                       {(
                         [
@@ -573,9 +551,6 @@ function ReviewQueueContent() {
                                 style={{ width: `${todayProgressPercent}%` }}
                               />
                             </div>
-                            <p className="text-xs text-slate-500 dark:text-[#AEAEB2]">
-                              {t("reviewQueue.filterHint")}
-                            </p>
                           </div>
                         </div>
 
@@ -827,7 +802,7 @@ function ReviewQueueContent() {
                     </CardContent>
                   </Card>
 
-                  {!error && totalCount > 0 && (
+                  {!error && totalCount > PAGE_SIZE && (
                     <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <p className="text-sm text-slate-600 dark:text-[#AEAEB2] tabular-nums">
                         {t("reviewQueue.showingRange", {
@@ -932,7 +907,7 @@ function ReviewScheduleList({
 }) {
   const { t } = useI18n()
   return (
-    <div className="divide-y divide-slate-100 dark:divide-[#2C2C2E]">
+    <div className="divide-y divide-slate-100 dark:divide-[#2C2C2E]" data-testid="review-schedule-list">
       {items.map((item) => {
         const themeGroup = themeGroupFromMetadata(item)
         const primaryTitle = themeGroup
@@ -943,7 +918,7 @@ function ReviewScheduleList({
               ? t("common.arrowDuel")
               : t("common.regularPuzzle")
 
-        const scheduleInfo = describeReviewSchedule(item.due_at, t("reviewQueue.dueNow"), locale)
+        const scheduleInfo = describeReviewSchedule(item.due_at, t("reviewQueue.dueNow"), locale, (days) => t("reviewQueue.overdueDays", { count: String(days) }))
         const stage = Math.min(
           5,
           Math.max(
@@ -1022,7 +997,7 @@ function ReviewScheduleList({
                 </div>
                 {intervalDays > 0 && <span>{intervalDays}d</span>}
                 {item.rating ? <span>Elo {item.rating}</span> : null}
-                <span>{t("history.attemptsCount", { count: item.attempts_since_added })}</span>
+                <span>{t(item.attempts_since_added === 1 ? "history.attemptsCountOne" : "history.attemptsCount", { count: item.attempts_since_added })}</span>
               </div>
             </div>
 
@@ -1085,6 +1060,7 @@ function describeReviewSchedule(
   dueAtIso: string,
   dueNowLabel: string,
   locale: string,
+  overdueLabel: (days: number) => string = (days) => `${dueNowLabel} (${days}d)`,
 ): { isDue: boolean; label: string } {
   const dueTime = new Date(dueAtIso).getTime()
   if (!Number.isFinite(dueTime)) {
@@ -1097,7 +1073,7 @@ function describeReviewSchedule(
   if (diffMs <= 0) {
     const overdueDays = Math.floor(Math.abs(diffMs) / dayMs)
     if (overdueDays >= 1) {
-      return { isDue: true, label: `${dueNowLabel} (${overdueDays}d)` }
+      return { isDue: true, label: overdueLabel(overdueDays) }
     }
     return { isDue: true, label: dueNowLabel }
   }

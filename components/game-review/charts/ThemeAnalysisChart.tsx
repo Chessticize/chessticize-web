@@ -1,5 +1,6 @@
 "use client"
 
+import { CompactThemeRows } from "./CompactThemeRows"
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts"
 import { Badge } from "@/components/ui/badge"
 import { BarChart3 } from "lucide-react"
@@ -55,6 +56,10 @@ export function ThemeAnalysisChart({ data, type }: ThemeAnalysisChartProps) {
   })
 
   const colors = COLOR_SCHEMES[type]
+
+  if (chartData.length === 1) {
+    return <CompactThemeRows rows={chartData.map((entry, index) => ({ name: entry.name, value: String(entry.value), color: colors[index % colors.length] }))} />
+  }
 
   const CustomTooltip = ({ active, payload }: any) => {
     if (active && payload && payload.length) {

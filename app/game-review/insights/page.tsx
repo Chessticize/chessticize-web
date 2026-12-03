@@ -69,36 +69,23 @@ export default function GameReviewInsightsPage() {
   )
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#0B0D12]">
       <Navigation />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 pb-24 lg:pb-12">
         {/* Header */}
         <div className="mb-6 sm:mb-8">
-          <Link href="/game-review" className="inline-block mb-4">
-            <Button variant="outline" size="sm" className="border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+          <Button asChild variant="outline" size="sm" className="mb-4 border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+            <Link href="/games">
               <ArrowLeft className="h-4 w-4 mr-2" />
-              {t('gameReview.backToOverview')}
-            </Button>
-          </Link>
+              {t('tabs.games')}
+            </Link>
+          </Button>
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
               <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
                 {t('gameReview.detailedInsights')}
               </h1>
-              <p className="text-sm sm:text-base text-slate-500 mt-1">{t('gameReview.insightsSubtitle')}</p>
-            </div>
-            <div
-              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border self-start lg:self-auto shrink-0 text-sm font-medium ${
-                hasData
-                  ? "bg-blue-50 border-blue-200 text-blue-700"
-                  : "bg-white border-slate-200 text-slate-600 shadow-xs"
-              }`}
-            >
-              <BarChart3 className={`h-4 w-4 ${hasData ? "text-blue-600" : "text-slate-400"}`} />
-              <span>
-                {isLoadingStats ? t('common.loading') : hasData ? t('gameReview.analysisReady') : getImportAnalysisStatus(importSummaryStatus, t)}
-              </span>
             </div>
           </div>
 
@@ -131,35 +118,6 @@ export default function GameReviewInsightsPage() {
             </div>
           )}
 
-          {/* Quick Summary */}
-          {gameReviewData?.summary && (
-            <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-              <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-xl">
-                <div className="text-2xl font-semibold tabular-nums text-slate-900">
-                  {gameReviewData.summary.recognitionRate.toFixed(1)}%
-                </div>
-                <div className="text-xs sm:text-sm text-slate-500 mt-0.5">{t('gameReview.recognitionRate')}</div>
-              </div>
-              <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-xl">
-                <div className="text-2xl font-semibold tabular-nums text-slate-900">
-                  {gameReviewData.summary.mistakesPerGame.toFixed(1)}
-                </div>
-                <div className="text-xs sm:text-sm text-slate-500 mt-0.5">{t('gameReview.mistakesPerGame')}</div>
-              </div>
-              <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-xl">
-                <div className="text-2xl font-semibold tabular-nums text-slate-900">
-                  {gameReviewData.summary.totalGamesAnalyzed}
-                </div>
-                <div className="text-xs sm:text-sm text-slate-500 mt-0.5">{t('gameReview.gamesAnalyzed')}</div>
-              </div>
-              <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-xl">
-                <div className="text-2xl font-semibold tabular-nums text-slate-900">
-                  {gameReviewData.summary.weeklyTrend > 0 ? '+' : ''}{gameReviewData.summary.weeklyTrend.toFixed(1)}%
-                </div>
-                <div className="text-xs sm:text-sm text-slate-500 mt-0.5">{t('gameReview.weeklyTrend')}</div>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* No Chess Profiles */}
@@ -243,6 +201,36 @@ export default function GameReviewInsightsPage() {
               activeTimeClass={timeClass}
               onSelectTimeClass={setTimeClass}
             />
+
+            {/* Quick Summary */}
+            {gameReviewData?.summary && (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+                <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-xl">
+                  <div className="text-2xl font-semibold tabular-nums text-slate-900">
+                    {gameReviewData.summary.recognitionRate.toFixed(1)}%
+                  </div>
+                  <div className="text-xs sm:text-sm text-slate-500 mt-0.5">{t('gameReview.recognitionRate')}</div>
+                </div>
+                <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-xl">
+                  <div className="text-2xl font-semibold tabular-nums text-slate-900">
+                    {gameReviewData.summary.mistakesPerGame.toFixed(1)}
+                  </div>
+                  <div className="text-xs sm:text-sm text-slate-500 mt-0.5">{t('gameReview.mistakesPerGame')}</div>
+                </div>
+                <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-xl">
+                  <div className="text-2xl font-semibold tabular-nums text-slate-900">
+                    {gameReviewData.summary.totalGamesAnalyzed}
+                  </div>
+                  <div className="text-xs sm:text-sm text-slate-500 mt-0.5">{t('gameReview.gamesAnalyzed')}</div>
+                </div>
+                <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-xl">
+                  <div className="text-2xl font-semibold tabular-nums text-slate-900">
+                    {gameReviewData.summary.weeklyTrend > 0 ? '+' : ''}{gameReviewData.summary.weeklyTrend.toFixed(1)}%
+                  </div>
+                  <div className="text-xs sm:text-sm text-slate-500 mt-0.5">{t('gameReview.weeklyTrend')}</div>
+                </div>
+              </div>
+            )}
 
             {/* Performance Trends Row */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -421,24 +409,6 @@ export default function GameReviewInsightsPage() {
       <Footer hideOnMobile={true} />
     </div>
   )
-}
-
-function getImportAnalysisStatus(
-  status: string | undefined,
-  t: ReturnType<typeof useI18n>["t"],
-): string {
-  switch (status) {
-    case 'queued':
-      return t('gameReview.importQueued')
-    case 'running':
-      return t('gameReview.importRunning')
-    case 'failed':
-      return t('gameReview.importFailed')
-    case 'complete':
-      return t('gameReview.importComplete')
-    default:
-      return t('gameReview.waitingForAnalysis')
-  }
 }
 
 function getImportStatusTitle(

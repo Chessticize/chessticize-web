@@ -1,6 +1,8 @@
 "use client"
 
 import React, { useState, useEffect, useCallback, useRef } from 'react'
+import { SprintPunishment } from "./SprintPunishment"
+import { useSprintPunishmentLine } from "@/hooks/useSprintPunishmentLine"
 import { ChessBoard, ChessBoardRef } from './ChessBoard'
 import { SprintTimer } from './SprintTimer'
 import { PuzzleLoader } from './PuzzleLoader'
@@ -78,6 +80,9 @@ export function SprintSession({ eloType, onExit, onComplete }: SprintSessionProp
   })
 
   const [timeRemaining, setTimeRemaining] = useState(0)
+  const { enabled: punishmentEnabled } = useSprintPunishmentLine()
+  // A wrong Arrow Duel answer being played back; the clock stays paused until Continue.
+  const [punishment, setPunishment] = useState<{ fen: string; blunderMove: string; advance: () => void } | null>(null)
   const [showAbandonDialog, setShowAbandonDialog] = useState(false)
   const timerRef = useRef<NodeJS.Timeout | null>(null)
   const chessBoardRef = useRef<ChessBoardRef>(null)
@@ -273,9 +278,14 @@ export function SprintSession({ eloType, onExit, onComplete }: SprintSessionProp
     }
   }, [timeRemaining, sprintState.status])
 
-  // Stop the clock when it's loading or when we don't have a puzzle ready.
+  // A playback never outlives the sprint (e.g. it was abandoned meanwhile).
   useEffect(() => {
-    if (isLoading || !sprintState.currentPuzzle) {
+    if (sprintState.status !== 'active') setPunishment(null)
+  }, [sprintState.status])
+
+  // Stop the clock when it's loading, when we don't have a puzzle ready, or during a punishment line.
+  useEffect(() => {
+    if (isLoading || !sprintState.currentPuzzle || punishment) {
       debugLog('⏳ Loading or no puzzle ready, pausing timer...', {
         isLoading,
         hasPuzzle: !!sprintState.currentPuzzle,
@@ -293,7 +303,7 @@ export function SprintSession({ eloType, onExit, onComplete }: SprintSessionProp
       })
       startTimer(timeRemaining)
     }
-  }, [isLoading, timeRemaining, sprintState.status, sprintState.currentPuzzle])
+  }, [isLoading, timeRemaining, sprintState.status, sprintState.currentPuzzle, punishment])
 
   const initializeSprint = async (abortSignal?: AbortSignal) => {
     debugLog('🏁 initializeSprint called:', {
@@ -558,17 +568,33 @@ export function SprintSession({ eloType, onExit, onComplete }: SprintSessionProp
       draft.chosenMove = chosenMove // Store the chosen move for immediate UI feedback
     })
 
-    // Delay before moving to next puzzle - 1 second for both correct and wrong moves
-    const moveDelay = 1000 // 1 second for all moves
-    setTimeout(() => {
+    const advance = () => {
       updateSprintState(draft => {
         draft.mistakeCount = newMistakeCount
         draft.successCount = newSuccessCount
         draft.puzzleIndex = nextIndex
         draft.currentPuzzle = nextPuzzle
       })
-    }, moveDelay)
-  }, [sprintState.status, sprintState.currentPuzzle, sprintState.mode, sprintState.mistakeCount, sprintState.puzzleIndex, sprintState.puzzleQueue, sprintState.targetPuzzles, sprintState.sessionId, sprintState.startTime, timeRemaining])
+    }
+
+    // Optional (Settings): show how the wrong move is punished before moving on, unless this
+    // mistake ends the sprint — the results screen covers that one.
+    const endsSprint = newMistakeCount > sprintState.maxMistakes
+    if (!isCorrect && punishmentEnabled && !endsSprint) {
+      setTimeout(() => {
+        // Show the spent life right away; the next puzzle waits for Continue.
+        updateSprintState(draft => {
+          draft.mistakeCount = newMistakeCount
+        })
+        setPunishment({ fen: puzzle.fen, blunderMove: chosenMove, advance })
+      }, 600)
+      return
+    }
+
+    // Delay before moving to next puzzle - 1 second for both correct and wrong moves
+    const moveDelay = 1000 // 1 second for all moves
+    setTimeout(advance, moveDelay)
+  }, [sprintState.status, sprintState.currentPuzzle, sprintState.mode, sprintState.mistakeCount, sprintState.maxMistakes, sprintState.puzzleIndex, sprintState.puzzleQueue, sprintState.targetPuzzles, sprintState.sessionId, sprintState.startTime, timeRemaining, punishmentEnabled])
 
   const handlePuzzleComplete = useCallback((success: boolean, userMoves: string[]) => {
     debugLog('🎯 PUZZLE COMPLETE HANDLER CALLED:', {
@@ -922,7 +948,7 @@ export function SprintSession({ eloType, onExit, onComplete }: SprintSessionProp
           </div>
 
           {/* Timer */}
-          <SprintTimer timeRemaining={timeRemaining} />
+          <SprintTimer timeRemaining={timeRemaining} paused={punishment !== null} />
 
           {/* Elo Display - Hide on very small screens */}
           {sprintState.userElo && (
@@ -935,7 +961,17 @@ export function SprintSession({ eloType, onExit, onComplete }: SprintSessionProp
 
       {/* Main Content - Mobile-optimized chess board area */}
       <div className="flex-1 min-h-0 flex flex-col items-center p-2 sm:p-4 overflow-hidden">
-        {sprintState.currentPuzzle ? (
+        {punishment ? (
+          <SprintPunishment
+            fen={punishment.fen}
+            blunderMove={punishment.blunderMove}
+            onContinue={() => {
+              const { advance } = punishment
+              setPunishment(null)
+              advance()
+            }}
+          />
+        ) : sprintState.currentPuzzle ? (
           <div className="w-full h-full max-w-4xl max-h-full flex flex-col items-center mx-auto">
 
             {/* Turn Indicator (for regular puzzles) */}

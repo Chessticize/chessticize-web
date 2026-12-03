@@ -7,6 +7,8 @@ import { useI18n } from '@/components/i18n/i18n-provider'
 import { getCurrentUser } from '@/lib/api/auth'
 import { normalizeThemeMode } from '@/lib/api/preferences'
 import { hydrateBoardThemesFromPreferences } from '@/lib/chess/board-themes'
+import { hydratePieceSetFromPreferences } from '@/lib/chess/piece-sets'
+import { hydrateSprintPunishmentLineFromPreferences } from '@/lib/settings/sprint-punishment'
 import { hydratePracticeRunsFromPreferences } from '@/lib/practice-runs'
 import { normalizeLanguagePreference } from '@/lib/i18n'
 import { User, ChessProfile } from '@/lib/auth/types'
@@ -69,6 +71,12 @@ export function UserProvider({ children }: UserProviderProps) {
           }
           if (prefs.light_board_theme || prefs.dark_board_theme || prefs.board_theme) {
             hydrateBoardThemesFromPreferences(prefs)
+          }
+          if (prefs.piece_set) {
+            hydratePieceSetFromPreferences(prefs)
+          }
+          if (prefs.sprint_punishment_line) {
+            hydrateSprintPunishmentLineFromPreferences(prefs)
           }
           if (Array.isArray(prefs.practice_runs)) {
             hydratePracticeRunsFromPreferences(prefs)

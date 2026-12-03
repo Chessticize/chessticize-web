@@ -161,6 +161,146 @@ test.describe('Settings v2 API migration', () => {
       .toBe(true)
   })
 
+  test('picks a piece set with a live preview, syncs it, and restores it from preferences', async ({ page }, testInfo) => {
+    const preferenceBodies: Array<Record<string, unknown>> = []
+    await stubSettingsApi(page)
+    await page.route('**/api/v2/me/preferences', async (route) => {
+      const body = route.request().postDataJSON() as Record<string, unknown>
+      preferenceBodies.push(body)
+      await fulfillJSON(route, { preferences: body })
+    })
+
+    await page.goto('/settings')
+    const picker = page.getByRole('radiogroup', { name: 'Pieces' })
+    await picker.scrollIntoViewIfNeeded()
+    const section = picker.locator('..')
+    const preview = page.getByTestId('piece-set-preview')
+    await expect(picker.locator('[data-piece-set-option="cburnett"]')).toHaveAttribute('aria-checked', 'true')
+
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      for (const id of ['cburnett', 'merida', 'chessnut', 'spatial', 'fantasy']) {
+        await picker.locator(`[data-piece-set-option="${id}"]`).click()
+        await expect(picker.locator(`[data-piece-set-option="${id}"]`)).toHaveAttribute('aria-checked', 'true')
+        if (id === 'cburnett') {
+          // Classic is the board's built-in set.
+          await expect(preview.locator('img[data-piece-set]')).toHaveCount(0)
+        } else {
+          await expect(preview.locator(`img[data-piece-set="${id}"]`)).toHaveCount(32)
+          await expect.poll(() => preview.locator('img[data-piece-set]').first().evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true)
+        }
+        await testInfo.attach(`piece-set-${id}-${scheme}`, { body: await section.screenshot(), contentType: 'image/png' })
+      }
+    }
+    // Tiles follow the board colors (dark mode is still active, so this edits the dark board).
+    await page.locator('[data-board-theme="green"]').click()
+    await testInfo.attach('piece-set-tiles-green-board-dark', { body: await section.screenshot(), contentType: 'image/png' })
+    await testInfo.attach('settings-piece-set-desktop-dark', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' })
+    await page.emulateMedia({ colorScheme: 'light' })
+    await testInfo.attach('settings-piece-set-desktop', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await picker.scrollIntoViewIfNeeded()
+    await testInfo.attach('settings-piece-set-mobile', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' })
+    await page.setViewportSize({ width: 1280, height: 720 })
+    expect(preferenceBodies).toContainEqual({ piece_set: 'merida' })
+    expect(preferenceBodies).toContainEqual({ piece_set: 'fantasy' })
+
+    // The choice persists across reloads on this device…
+    await page.reload()
+    await expect(page.getByRole('radiogroup', { name: 'Pieces' }).locator('[data-piece-set-option="fantasy"]')).toHaveAttribute('aria-checked', 'true')
+
+    // …and a fresh device picks it up from synced preferences.
+    await page.evaluate(() => {
+      window.localStorage.removeItem('chessticize_piece_set')
+      document.cookie = 'chessticize_piece_set=; Max-Age=0; Path=/'
+    })
+    await page.route('**/api/v2/me/bootstrap', async (route) => {
+      await fulfillJSON(route, { ...bootstrapResponse, preferences: { piece_set: 'chessnut' } })
+    })
+    await page.reload()
+    await expect(page.getByRole('radiogroup', { name: 'Pieces' }).locator('[data-piece-set-option="chessnut"]')).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('piece-set-preview').locator('img[data-piece-set="chessnut"]').first()).toBeVisible()
+  })
+
+  test('sprint punishment line is off by default, toggles, syncs and restores', async ({ page }, testInfo) => {
+    const preferenceBodies: Array<Record<string, unknown>> = []
+    await stubSettingsApi(page)
+    await page.route('**/api/v2/me/preferences', async (route) => {
+      const body = route.request().postDataJSON() as Record<string, unknown>
+      preferenceBodies.push(body)
+      await fulfillJSON(route, { preferences: body })
+    })
+
+    await page.goto('/settings')
+    const card = page.getByTestId('sprint-settings')
+    const toggle = page.getByTestId('sprint-punishment-switch')
+    await card.scrollIntoViewIfNeeded()
+    await expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await testInfo.attach('settings-sprint-off', { body: await card.screenshot(), contentType: 'image/png' })
+
+    // The whole label toggles it.
+    await card.getByText('Show why a wrong Arrow Duel move loses').click()
+    await expect(toggle).toHaveAttribute('aria-checked', 'true')
+    expect(preferenceBodies).toContainEqual({ sprint_punishment_line: 'on' })
+    await testInfo.attach('settings-sprint-on', { body: await card.screenshot(), contentType: 'image/png' })
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await testInfo.attach('settings-sprint-on-dark', { body: await card.screenshot(), contentType: 'image/png' })
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await card.scrollIntoViewIfNeeded()
+    await testInfo.attach('settings-sprint-mobile', { body: await page.screenshot(), contentType: 'image/png' })
+    await page.setViewportSize({ width: 1280, height: 720 })
+
+    await page.reload()
+    await expect(page.getByTestId('sprint-punishment-switch')).toHaveAttribute('aria-checked', 'true')
+
+    // A fresh device picks it up from synced preferences.
+    await page.evaluate(() => window.localStorage.removeItem('chessticize_sprint_punishment_line'))
+    await page.route('**/api/v2/me/bootstrap', async (route) => {
+      await fulfillJSON(route, { ...bootstrapResponse, preferences: { sprint_punishment_line: 'off' } })
+    })
+    await page.reload()
+    await expect(page.getByTestId('sprint-punishment-switch')).toHaveAttribute('aria-checked', 'false')
+  })
+
+  test('auto-adding recommended game puzzles is on by default and saves when turned off', async ({ page }, testInfo) => {
+    const preferenceBodies: Array<Record<string, unknown>> = []
+    let fail = false
+    await stubSettingsApi(page)
+    await page.route('**/api/v2/me/preferences', async (route) => {
+      const body = route.request().postDataJSON() as Record<string, unknown>
+      preferenceBodies.push(body)
+      if (fail) {
+        await route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
+        return
+      }
+      await fulfillJSON(route, { preferences: body })
+    })
+
+    await page.goto('/settings')
+    const card = page.getByTestId('game-puzzle-settings')
+    const toggle = page.getByTestId('auto-add-switch')
+    await card.scrollIntoViewIfNeeded()
+    await expect(toggle).toHaveAttribute('aria-checked', 'true')
+    await testInfo.attach('settings-auto-add-on', { body: await card.screenshot(), contentType: 'image/png' })
+
+    await card.getByText('Auto-add recommended puzzles').click()
+    await expect(toggle).toHaveAttribute('aria-checked', 'false')
+    expect(preferenceBodies).toContainEqual({ auto_add_recommended_to_review: 'off' })
+
+    fail = true
+    await toggle.click()
+    await expect(card.getByRole('alert')).toBeVisible()
+    await expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await testInfo.attach('settings-auto-add-error', { body: await card.screenshot(), contentType: 'image/png' })
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await testInfo.attach('settings-auto-add-error-dark', { body: await card.screenshot(), contentType: 'image/png' })
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await card.scrollIntoViewIfNeeded()
+    await testInfo.attach('settings-auto-add-mobile', { body: await page.screenshot(), contentType: 'image/png' })
+  })
+
   test('creates and deletes chess profiles through the v2 Settings endpoint', async ({ page }, testInfo) => {
     const legacyRequests = collectLegacyRequests(page)
     const createBodies: unknown[] = []

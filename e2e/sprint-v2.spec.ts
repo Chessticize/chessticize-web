@@ -152,6 +152,77 @@ interface StubSprintApiOptions {
   failedAttemptReads: string[]
 }
 
+test.describe('Sprint punishment line (optional setting)', () => {
+  test('a wrong Arrow Duel answer plays the engine refutation and pauses the clock', async ({ page }, testInfo) => {
+    await signInWithTestToken(page)
+    await stubBootstrap(page)
+    // A scripted engine: after 4.Ng5?? it answers 4...Qxg5 5.d4 exd4.
+    await page.route('**/stockfish/sf16-7.js', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/javascript',
+        body: `
+          window.Sf167Web = async function () {
+            return {
+              listen: null,
+              uci: function (command) {
+                const say = (line, delay) => setTimeout(() => typeof this.listen === 'function' && this.listen(line), delay || 0)
+                if (command === 'uci') say('uciok')
+                if (command === 'isready') say('readyok')
+                if (command.startsWith('go')) {
+                  say('info depth 12 multipv 1 score cp 300 pv d8g5 d2d4 e5d4', 50)
+                  say('bestmove d8g5', 80)
+                }
+              },
+              terminate: function () {},
+            }
+          }
+        `,
+      })
+    })
+    await page.addInitScript(() => window.localStorage.setItem('chessticize_sprint_punishment_line', 'on'))
+    const startBodies: unknown[] = []
+    await stubSprintApi(page, { startBodies, drawBodies: [], finishBodies: [], failedAttemptReads: [] })
+
+    await page.goto('/puzzle-sprint/arrow-duel')
+    await expect(page.getByText('Tap the better arrow')).toBeVisible()
+    await expect(page.getByText('4:58')).toBeVisible({ timeout: 5000 })
+    // Choose the losing arrow (Ng5).
+    await page.locator('[data-square="g5"]').click()
+
+    const panel = page.getByTestId('sprint-punishment')
+    await expect(panel).toBeVisible()
+    const line = panel.getByTestId('punishment-line')
+    await expect(line).toContainText('Why Ng5 loses')
+    await expect(line.getByRole('button', { name: 'exd4' })).toHaveAttribute('aria-current', 'step', { timeout: 10_000 })
+    // The life is spent at once and the clock shows it is paused.
+    await expect(page.locator('.rounded-full.bg-red-500')).toHaveCount(1)
+    await expect(page.locator('[data-paused]')).toBeVisible()
+    // White chose, so White stays at the bottom.
+    const a1 = await page.locator('[data-square="a1"]').boundingBox()
+    const a8 = await page.locator('[data-square="a8"]').boundingBox()
+    expect(a1!.y).toBeGreaterThan(a8!.y)
+    const clock = await page.getByText(/^\d+:\d{2}$/).first().textContent()
+    await page.waitForTimeout(2200)
+    await expect(page.getByText(/^\d+:\d{2}$/).first()).toHaveText(clock!)
+    await attachScreenshot(page, testInfo, 'sprint-punishment-desktop')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await attachScreenshot(page, testInfo, 'sprint-punishment-desktop-dark')
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.waitForTimeout(300)
+    await attachScreenshot(page, testInfo, 'sprint-punishment-mobile')
+    await expectNoHorizontalOverflow(page)
+
+    await panel.getByRole('button', { name: 'Continue Sprint' }).click()
+    await expect(panel).toHaveCount(0)
+    await expect(page.getByText('Tap the better arrow')).toBeVisible()
+    await expect(page.locator('[data-paused]')).toHaveCount(0)
+    // The clock runs again.
+    await expect.poll(async () => page.getByText(/^\d+:\d{2}$/).first().textContent(), { timeout: 4000 }).not.toBe(clock)
+  })
+})
+
 async function stubSprintApi(page: Page, options: StubSprintApiOptions) {
   let activeMode: 'regular' | 'arrow_duel' = 'regular'
   let activeEloType = 'mixed 5/20'
@@ -195,6 +266,12 @@ async function stubSprintApi(page: Page, options: StubSprintApiOptions) {
         offset: 0,
         limit: 100,
       })
+      return
+    }
+
+    if (method === 'POST' && requestURL.pathname === '/api/v2/me/sprints/sprint-e2e/attempts') {
+      const body = request.postDataJSON() as { attempts?: unknown[] }
+      await fulfillJSON(route, { processed_count: body.attempts?.length ?? 0, results: [] })
       return
     }
 

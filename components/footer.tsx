@@ -23,7 +23,7 @@ export default function Footer({ hideOnMobile = true, className }: FooterProps =
         className,
       )}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="text-sm text-slate-500 dark:text-[#AEAEB2]">
             © {COPYRIGHT_YEAR} {t("common.appName")}

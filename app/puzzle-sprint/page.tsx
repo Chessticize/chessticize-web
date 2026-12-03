@@ -1,5 +1,6 @@
 "use client"
 
+import { WelcomeGuide, isNewAccount } from "@/components/onboarding/WelcomeGuide"
 import { useCallback, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { Card, CardContent } from "@/components/ui/card"
@@ -356,9 +357,6 @@ export default function PuzzleSprintPage() {
               <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-[#F2F2F7]">
                 {t("sprint.title")}
               </h1>
-              <p className="text-sm sm:text-base text-slate-500 dark:text-[#AEAEB2] mt-1">
-                {t("sprint.subtitle")}
-              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
@@ -368,9 +366,10 @@ export default function PuzzleSprintPage() {
                   {t("dashboard.dailyStreak", { count: dailyStreak })}
                 </span>
               </div>
-              <div className="inline-flex items-center gap-2 bg-blue-50/80 dark:bg-[#0B2A4D] border border-blue-200 dark:border-[#16467A] px-3.5 py-1.5 rounded-full">
-                <Target className="h-4 w-4 text-blue-600 dark:text-[#4DA3FF]" />
-                <span className="text-sm font-medium tabular-nums text-blue-700 dark:text-[#4DA3FF]">
+              {/* Status, not an action: neutral like the streak beside it. */}
+              <div className="inline-flex items-center gap-1.5 bg-white dark:bg-[#1C1C1E] border border-slate-200 dark:border-[#38383A] px-3 py-1.5 rounded-full shadow-xs">
+                <Target className="h-4 w-4 text-slate-500 dark:text-[#AEAEB2]" />
+                <span className="text-sm font-medium tabular-nums text-slate-700 dark:text-[#D1D1D6]">
                   {isLoading || isSprintStatsLoading
                     ? t("common.loading")
                     : t("sprint.totalSprints", { count: getTotalSprints() })}
@@ -968,6 +967,11 @@ export default function PuzzleSprintPage() {
         <HowSprintWorksModal
           open={howItWorksOpen}
           onOpenChange={setHowItWorksOpen}
+        />
+
+        <WelcomeGuide
+          enabled={Boolean(user?.id) && isNewAccount(user?.registered_at)}
+          hasLinkedProfile={(user?.chess_profiles?.length ?? 0) > 0}
         />
 
         <Footer hideOnMobile={true} />

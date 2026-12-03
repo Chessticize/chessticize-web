@@ -21,10 +21,8 @@ interface AnalysisLine {
   mateIn?: number // Mate in N moves (positive for white, negative for black)
 }
 import {
-  Brain,
   TrendingUp,
   TrendingDown,
-  Minus,
   Loader2,
   AlertCircle,
   RotateCcw,
@@ -89,7 +87,8 @@ export function InteractiveAnalysis({
     // Icons based on evaluation magnitude but no color coding
     if (centipawns > 100) return <TrendingUp className="h-4 w-4" />
     if (centipawns < -100) return <TrendingDown className="h-4 w-4" />
-    return <Minus className="h-4 w-4" />
+    // Level positions get no icon: a dash in front of "+0.2" reads as a minus sign.
+    return null
   }
 
   const handleLineClick = (line: AnalysisLine, index: number) => {
@@ -105,7 +104,6 @@ export function InteractiveAnalysis({
       <CardHeader className="pb-2 sm:pb-3">
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2 text-sm sm:text-lg text-slate-900 dark:text-[#F2F2F7]">
-            <Brain className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 dark:text-[#4DA3FF]" />
             <span>{t('analyzer.engineTitle')}</span>
           </CardTitle>
           <div className="flex items-center gap-1 sm:gap-2">

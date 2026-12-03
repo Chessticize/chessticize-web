@@ -213,7 +213,7 @@ export function MoveLengthTrendChart({ data }: MoveLengthTrendChartProps) {
               tickLine={false}
               tick={{ fontSize: 12, fill: '#64748b' }}
               tickFormatter={(value) => value.toFixed(1)}
-              label={{ value: 'Average Puzzle Moves', angle: -90, position: 'insideLeft', fill: '#64748b', fontSize: 11 }}
+              label={{ value: 'Avg moves', angle: -90, position: 'insideLeft', fill: '#64748b', fontSize: 11 }}
             />
             <Tooltip content={<CustomTooltip />} />
             <Legend />

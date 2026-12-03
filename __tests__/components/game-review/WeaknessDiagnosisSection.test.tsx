@@ -76,6 +76,33 @@ describe("WeaknessDiagnosisSection", () => {
     expect(onSelectTimeClass).toHaveBeenCalledWith("rapid")
   })
 
+  it("shows the core clock shares instead of 'no clock data' when only the core diagnosis has them", () => {
+    render(
+      <WeaknessDiagnosisSection
+        diagnosis={{
+          ...sampleDiagnosis,
+          clock_breakdown: { ...sampleDiagnosis.clock_breakdown, total_with_clock: 0, time_trouble_count: 0, impulsive_count: 0, deliberate_count: 0 },
+          blind_spots: {
+            scope: "all",
+            core_version: "core@1",
+            computed_at: "2026-12-01T00:00:00Z",
+            diagnosis: {
+              sufficientData: true,
+              minGamesRequired: 5,
+              analyzedGameCount: 18,
+              significantBlindspots: [],
+              headlineKind: "time_trouble",
+              headlineStats: { dominantClockShare: 0.6 },
+              clockTimingBreakdown: { knownClockOwnMistakes: 10, knownShares: { time_trouble: 0.6, impulsive: 0.1, deliberate: 0.3 } },
+            },
+          },
+        }}
+      />,
+    )
+    expect(screen.queryByText("Clock breakdown populates as games with move clocks are analyzed.")).not.toBeInTheDocument()
+    expect(screen.getAllByText("60%").length).toBeGreaterThan(0)
+  })
+
   it("preserves active time_class in blindspot and practice links", () => {
     render(
       <WeaknessDiagnosisSection

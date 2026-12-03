@@ -7,6 +7,8 @@ import { AuthProvider } from "@/components/auth/auth-provider"
 import { UserProvider } from "@/contexts/UserContext"
 import { I18nProvider } from "@/components/i18n/i18n-provider"
 import { resolveServerI18n } from "@/lib/i18n/server"
+import { ServiceWorkerRegistration } from "@/components/pwa/ServiceWorkerRegistration"
+import { ReviewReminderWatcher } from "@/components/notifications/ReviewReminderWatcher"
 
 const inter = Inter({ subsets: ["latin"] })
 
@@ -30,6 +32,7 @@ export const metadata: Metadata = {
       { url: "/icons/icon-512x512.png", sizes: "512x512", type: "image/png" },
     ],
     apple: [
+      { url: "/icons/icon-180x180.png", sizes: "180x180", type: "image/png" },
       { url: "/icons/icon-152x152.png", sizes: "152x152", type: "image/png" },
     ],
   },
@@ -59,7 +62,9 @@ export default async function RootLayout({
             <AuthProvider>
               <UserProvider>
                 {children}
+                <ReviewReminderWatcher />
               </UserProvider>
+              <ServiceWorkerRegistration />
             </AuthProvider>
           </I18nProvider>
         </ThemeProvider>

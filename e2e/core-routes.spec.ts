@@ -86,6 +86,37 @@ test.describe('Public routes and response headers', () => {
   })
 })
 
+test.describe('First-run welcome', () => {
+  test('greets a new visitor once on the sprint hub', async ({ page }, testInfo) => {
+    await signInWithTestToken(page, { firstRun: true })
+    // A newly registered account (established users never see the welcome).
+    await page.route('**/api/v2/me/bootstrap', async (route) => {
+      await fulfillJSON(route, { ...bootstrapWithElos, user: { ...bootstrapWithElos.user, registered_at: new Date().toISOString() } })
+    })
+    await page.route('**/api/v2/me/stats/sprints**', async (route) => {
+      await fulfillJSON(route, sprintStatsResponse())
+    })
+
+    await page.goto('/puzzle-sprint')
+    const welcome = page.getByRole('dialog', { name: 'Welcome to Chessticize' })
+    await expect(welcome).toBeVisible()
+    await expect(welcome.getByRole('link', { name: 'Go to Games' })).toHaveAttribute('href', '/games')
+    await page.waitForTimeout(300)
+    await testInfo.attach('welcome-desktop', { body: await page.screenshot(), contentType: 'image/png' })
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await testInfo.attach('welcome-desktop-dark', { body: await page.screenshot(), contentType: 'image/png' })
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await testInfo.attach('welcome-mobile', { body: await page.screenshot(), contentType: 'image/png' })
+
+    await welcome.getByRole('button', { name: 'Start Practicing' }).click()
+    await expect(welcome).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Puzzle Sprint' })).toBeVisible()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+})
+
 test.describe('Signed-in sprint hub, custom/blitz/theme sessions, and detail routes', () => {
   test.beforeEach(async ({ page }) => {
     await signInWithTestToken(page)
@@ -182,10 +213,13 @@ test.describe('Signed-in sprint hub, custom/blitz/theme sessions, and detail rou
     expect(legacyRequests).toEqual([])
   })
 
-  test('renders game detail and puzzle detail pages from v2 endpoints', async ({ page }) => {
+  test('renders game detail and puzzle detail pages from v2 endpoints', async ({ page }, testInfo) => {
     const legacyRequests = collectLegacyRequests(page)
 
-    await page.route('**/api/v2/me/games/game-1', async (route) => {
+    await page.route('**/api/v2/me/games/game-1/review', async (route) => {
+      await fulfillJSON(route, { game_id: 'game-1', status: 'not_analyzed' })
+    })
+    await page.route('**/api/v2/me/games/game-1?**', async (route) => {
       await fulfillJSON(route, {
         game: {
           id: 'game-1',
@@ -199,12 +233,14 @@ test.describe('Signed-in sprint hub, custom/blitz/theme sessions, and detail rou
           url: 'https://lichess.org/e2e',
           winner: 'white',
           result: 'mate',
+          has_review: false,
+          pgn: '1. e4 e5 2. Nf3 Nc6 1-0',
           created_at: '2026-06-19T12:01:00Z',
           updated_at: '2026-06-19T12:01:00Z',
         },
       })
     })
-    await page.route('**/api/v2/me/puzzles/puzzle-1', async (route) => {
+    await page.route('**/api/v2/me/puzzles/puzzle-1?**', async (route) => {
       await fulfillJSON(route, {
         puzzle: {
           id: 'puzzle-1',
@@ -219,6 +255,9 @@ test.describe('Signed-in sprint hub, custom/blitz/theme sessions, and detail rou
           puzzle_color: 'black',
           zugzwang: false,
           tags: ['fork', 'attack'],
+          puzzle_kind: 'arrow_duel',
+          moves: ['d2d4'],
+          arrow_duel: { blunder_move: 'f3g5', best_move: 'd2d4', punishment_line: ['d8g5'] },
           game: {
             id: 'game-1',
             platform: 'lichess.org',
@@ -236,8 +275,9 @@ test.describe('Signed-in sprint hub, custom/blitz/theme sessions, and detail rou
     })
 
     await page.goto('/games/game-1')
-    await expect(page.getByRole('heading', { name: 'Game Detail' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Game Review' })).toBeVisible()
     await expect(page.getByText('lichess.org / e2e_lichess')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Nc6' })).toBeVisible()
     await expect(page.getByRole('link', { name: /Open original game/ })).toBeVisible()
     await expectNoHorizontalOverflow(page)
 
@@ -245,9 +285,141 @@ test.describe('Signed-in sprint hub, custom/blitz/theme sessions, and detail rou
     await expect(page.getByRole('heading', { name: 'Puzzle Detail' })).toBeVisible()
     await expect(page.getByText('Source Game')).toBeVisible()
     await expect(page.getByRole('link', { name: 'View game details' })).toBeVisible()
+    await page.getByTestId('show-punishment').click()
+    await expect(page.getByTestId('punishment-line')).toContainText('Why Ng5 loses')
+    await expect(page.getByTestId('punishment-line').getByRole('button', { name: 'Qxg5' })).toHaveAttribute('aria-current', 'step', { timeout: 10_000 })
+    // White chooses in this duel, so White is at the bottom.
+    const a1 = await page.locator('[data-square="a1"]').boundingBox()
+    const a8 = await page.locator('[data-square="a8"]').boundingBox()
+    expect(a1!.y).toBeGreaterThan(a8!.y)
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await testInfo.attach('puzzle-detail-punishment-line-dark', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' })
+    await page.emulateMedia({ colorScheme: 'light' })
+    await testInfo.attach('puzzle-detail-punishment-line', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' })
     await expectNoHorizontalOverflow(page)
 
     expect(legacyRequests).toEqual([])
+  })
+
+  test('shows core blind spots as Training Focus and starts practice from a pick', async ({ page }, testInfo) => {
+    const legacyRequests = collectLegacyRequests(page)
+    const requestedTimeClasses: string[] = []
+    await page.route('**/api/v2/me/insights/game-review**', async (route) => {
+      const timeClass = new URL(route.request().url()).searchParams.get('time_class') ?? ''
+      requestedTimeClasses.push(timeClass)
+      await fulfillJSON(route, { ...gameReviewInsightsBundle(), diagnosis: diagnosisWithBlindSpots(timeClass) })
+    })
+    await page.route('**/api/v2/me/review-queue**', async (route) => {
+      await fulfillJSON(route, { items: [], total_count: 0, offset: 0, limit: 20, due_count: 0 })
+    })
+
+    await page.goto('/game-review/insights')
+    const card = page.getByTestId('training-focus')
+    await expect(card).toBeVisible()
+    await expect(page.getByTestId('training-focus-headline')).toHaveText('Impulsive moves (30% of mistakes)')
+    const spots = card.getByTestId('blind-spot')
+    await expect(spots).toHaveCount(2)
+    await expect(spots.nth(0)).toContainText('Fork')
+    await expect(spots.nth(0)).toContainText('Established')
+    await expect(spots.nth(0)).toContainText('6 games · +4.2 mistakes per 100 positions')
+    await expect(spots.nth(1)).toContainText('Pin')
+    await expect(spots.nth(1)).toContainText('Emerging')
+    // The focus pick (in-game only) prefers Arrow Duel; the others start a themed sprint.
+    await expect(spots.nth(1).getByRole('link', { name: /Practice blindspot/ })).toHaveAttribute('href', '/puzzle-sprint/custom?theme=pin&duration=5&perPuzzle=30')
+    await expect(spots.nth(0).getByRole('link', { name: 'Your puzzles' })).toHaveAttribute('href', '/puzzles?tags=fork')
+    await expect(spots.nth(0).getByTestId('blind-spot-example').first()).toHaveAttribute('href', '/games/game-1?ply=20')
+    // The clock split is shown once, in Mistake Timing, not repeated here.
+    await expect(card).not.toContainText('Impulsive 30%')
+    await card.scrollIntoViewIfNeeded()
+    await testInfo.attach('training-focus-card', { body: await card.screenshot(), contentType: 'image/png' })
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await testInfo.attach('training-focus-card-dark', { body: await card.screenshot(), contentType: 'image/png' })
+    await testInfo.attach('training-focus-page-dark', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' })
+    await page.emulateMedia({ colorScheme: 'light' })
+    await expectNoHorizontalOverflow(page)
+
+    // The time-class filter selects the matching scope; empty, insufficient and missing scopes.
+    await page.getByRole('tab', { name: 'Blitz' }).click()
+    await expect(page.getByTestId('training-focus-none')).toHaveText('No blind spot stands out in your recent games.')
+    await expect(page.getByTestId('training-focus-headline')).toHaveText('Balanced play · 82%')
+    await testInfo.attach('training-focus-empty', { body: await card.screenshot(), contentType: 'image/png' })
+    await page.getByRole('tab', { name: 'Rapid' }).click()
+    await expect(card).toContainText('Analyze 2 more games to find your blind spots.')
+    await expect(page.getByTestId('training-focus-headline')).toHaveCount(0)
+    await expect(card).not.toContainText('Time trouble')
+    await testInfo.attach('training-focus-insufficient', { body: await card.screenshot(), contentType: 'image/png' })
+    await page.getByRole('tab', { name: 'Bullet' }).click()
+    await expect(page.getByTestId('training-focus')).toHaveCount(0)
+    await expect(page.getByText('Top Tactical Blindspots')).toBeVisible()
+    expect(requestedTimeClasses).toEqual(expect.arrayContaining(['', 'blitz', 'rapid', 'bullet']))
+    await page.getByRole('tab', { name: 'All' }).click()
+    await expect(card.getByTestId('blind-spot')).toHaveCount(2)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await card.scrollIntoViewIfNeeded()
+    await testInfo.attach('training-focus-card-mobile', { body: await card.screenshot(), contentType: 'image/png' })
+    await expectNoHorizontalOverflow(page)
+
+    // Starting practice from the focus pick opens an Arrow Duel review of the user's games.
+    await card.getByTestId('blind-spot').first().getByRole('link', { name: /Arrow Duel/ }).click()
+    await expect(page).toHaveURL(/\/review-queue\?mode=arrow_duel&puzzle_source=user_game$/)
+    expect(legacyRequests).toEqual([])
+  })
+
+  test('shows the Training Focus fused from practice and games', async ({ page }, testInfo) => {
+    const legacyRequests = collectLegacyRequests(page)
+    await page.route('**/api/v2/me/insights/game-review**', async (route) => {
+      const diagnosis = diagnosisWithBlindSpots('') as { blind_spots: { diagnosis: Record<string, unknown> } }
+      diagnosis.blind_spots.diagnosis.trainingFocus = {
+        phase: 'ready',
+        focuses: [
+          { theme: 'fork', taskFamily: 'line', reason: 'solve_rate', provenance: 'pack_and_games', status: 'recommended', confidence: 'high' },
+          { theme: 'discoveredAttack', taskFamily: 'arrow_duel', reason: 'completed_speed', provenance: 'pack', status: 'recommended', confidence: 'high' },
+        ],
+      }
+      await fulfillJSON(route, { ...gameReviewInsightsBundle(), diagnosis })
+    })
+    await page.route('**/api/v2/me/review-queue**', async (route) => {
+      await fulfillJSON(route, { items: [], total_count: 0, offset: 0, limit: 20, due_count: 0 })
+    })
+
+    await page.goto('/game-review/insights')
+    const card = page.getByTestId('training-focus')
+    const picks = card.getByTestId('blind-spot')
+    await expect(picks).toHaveCount(2)
+    await expect(picks.nth(0)).toContainText('Practice + games')
+    await expect(picks.nth(0)).toContainText('You complete these less reliably than comparable puzzles.')
+    await expect(picks.nth(1)).toContainText('From practice')
+    await expect(picks.nth(1).getByRole('link', { name: /Arrow Duel/ })).toHaveAttribute('href', '/puzzle-sprint/arrow-duel')
+    await expect(card.getByTestId('also-in-games')).toContainText('Pin')
+    await card.scrollIntoViewIfNeeded()
+    await testInfo.attach('training-focus-fused', { body: await card.screenshot(), contentType: 'image/png' })
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await testInfo.attach('training-focus-fused-dark', { body: await card.screenshot(), contentType: 'image/png' })
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await card.scrollIntoViewIfNeeded()
+    await testInfo.attach('training-focus-fused-mobile', { body: await card.screenshot(), contentType: 'image/png' })
+    await expectNoHorizontalOverflow(page)
+    expect(legacyRequests).toEqual([])
+  })
+
+  test('Training Focus fits a long-copy locale', async ({ page }, testInfo) => {
+    await page.route('**/api/v2/me/insights/game-review**', async (route) => {
+      await fulfillJSON(route, { ...gameReviewInsightsBundle(), diagnosis: diagnosisWithBlindSpots('') })
+    })
+    await page.goto('/game-review/insights')
+    await page.evaluate(() => {
+      window.localStorage.setItem('chessticize_locale_preference', 'de')
+      document.cookie = 'chessticize_locale=de; path=/'
+    })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.reload()
+    const card = page.getByTestId('training-focus')
+    await expect(card.getByTestId('blind-spot').first()).toContainText('Fehler pro 100 Stellungen')
+    await card.scrollIntoViewIfNeeded()
+    await testInfo.attach('training-focus-de-mobile', { body: await card.screenshot(), contentType: 'image/png' })
+    await expectNoHorizontalOverflow(page)
   })
 
   test('renders Game Review detailed insights from bundled v2 insights', async ({ page }) => {
@@ -259,7 +431,6 @@ test.describe('Signed-in sprint hub, custom/blitz/theme sessions, and detail rou
 
     await page.goto('/game-review/insights')
     await expect(page.getByRole('heading', { name: 'Detailed Insights' })).toBeVisible()
-    await expect(page.getByText('Analysis Ready')).toBeVisible()
     await expect(page.getByText('Weekly Recognition Trend')).toBeVisible()
     await expect(page.getByText('My Mistakes Per Game Trend')).toBeVisible()
     await expect(page.getByText('Performance by Game Phase')).toBeVisible()
@@ -445,6 +616,40 @@ function statsSeriesPoint(
     average_move_length: 3.2,
     buckets: {
       theme: themeBuckets,
+    },
+  }
+}
+
+function diagnosisWithBlindSpots(timeClass: string) {
+  const base = {
+    time_class_breakdown: [],
+    clock_breakdown: { total_with_clock: 0, time_trouble_count: 0, impulsive_count: 0, deliberate_count: 0, avg_time_spent_sec: 0, time_trouble_rate: 0, impulsive_rate: 0, deliberate_rate: 0 },
+    priority_weaknesses: [{ tag: 'hangingPiece', missed_count: 5, caught_count: 2, total_count: 7, raw_capture_rate: 0.29, smoothed_capture_rate: 0.35, impact_score: 3 }],
+    own_mistake_causes: [],
+  }
+  // No core diagnosis for bullet: the page falls back to the capture-rate ranking.
+  if (timeClass === 'bullet') return base
+  const significant = timeClass === '' ? [
+    { theme: 'fork', totalCount: 8, gameCount: 6, ownMistakeCount: 5, missedOpportunityCount: 3, expectedExcessPer100: 4.2, posteriorExcessConfidence: 0.97, statisticallySignificant: true, priorityScore: 0.9, confidence: 'established' },
+    { theme: 'pin', totalCount: 5, gameCount: 4, ownMistakeCount: 3, missedOpportunityCount: 2, expectedExcessPer100: 2.4, posteriorExcessConfidence: 0.91, statisticallySignificant: true, priorityScore: 0.5, confidence: 'emerging' },
+  ] : []
+  const insufficient = timeClass === 'rapid'
+  return {
+    ...base,
+    blind_spots: {
+      scope: timeClass || 'all',
+      core_version: 'core@1.0.0',
+      computed_at: '2026-12-01T04:00:00Z',
+      diagnosis: {
+        sufficientData: !insufficient,
+        minGamesRequired: 3,
+        analyzedGameCount: insufficient ? 1 : 40,
+        significantBlindspots: significant,
+        examples: { fork: [{ gameId: 'game-1', ply: 20, puzzleId: 'p1' }, { gameId: 'game-2', ply: 33, puzzleId: 'p2' }], pin: [{ gameId: 'game-3', ply: 15, puzzleId: 'p3' }] },
+        headlineKind: insufficient ? 'insufficient_data' : timeClass === '' ? 'impulsive' : 'balanced',
+        headlineStats: { gamesRemaining: insufficient ? 2 : 0, dominantClockShare: 0.3, primaryBlindspotTheme: 'fork', overallAccuracy: 82 },
+        clockTimingBreakdown: { knownClockOwnMistakes: 10, knownShares: { time_trouble: 0.1, impulsive: 0.3, deliberate: 0.6 } },
+      },
     },
   }
 }

@@ -2,12 +2,14 @@
 
 import { Chess, Square } from 'chess.js'
 import { HTML5toTouch } from 'rdndmb-html5-to-touch'
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactElement } from 'react'
 import { Chessboard } from 'react-chessboard'
 import { MultiBackend } from 'react-dnd-multi-backend'
 import { debugLog } from '@/lib/config'
 import { getBoardOrientationFromFen } from '@/lib/chess/board-helpers'
 import { useBoardTheme } from '@/hooks/useBoardTheme'
+import { usePieceSet } from '@/hooks/usePieceSet'
+import { DEFAULT_PIECE_SET_ID, PIECE_CODES, pieceImageUrl, type PieceSetId } from '@/lib/chess/piece-sets'
 import { useI18n } from '@/components/i18n/i18n-provider'
 import {
   PromotionPickerOverlay,
@@ -46,6 +48,28 @@ interface PendingPromotion {
   color: 'w' | 'b'
   allowedPieces?: PromotionPieceSymbol[]
   isArrowDuel?: boolean
+}
+
+type CustomPieceRenderer = (props: { squareWidth: number; isDragging: boolean }) => ReactElement
+
+/** Image-based pieces for a non-default set; the built-in set is react-chessboard's own (cburnett). */
+function buildCustomPieces(set: PieceSetId): Record<string, CustomPieceRenderer> | undefined {
+  if (set === DEFAULT_PIECE_SET_ID) return undefined
+  return Object.fromEntries(
+    PIECE_CODES.map((code) => {
+      const Piece: CustomPieceRenderer = ({ squareWidth }) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={pieceImageUrl(set, code)}
+          alt=""
+          draggable={false}
+          data-piece-set={set}
+          style={{ width: squareWidth, height: squareWidth, display: 'block', pointerEvents: 'none' }}
+        />
+      )
+      return [code, Piece]
+    }),
+  )
 }
 
 // Multi-backend configuration for hybrid touch/mouse support
@@ -88,6 +112,12 @@ interface ChessBoardProps {
   disableMoveHighlighting?: boolean // If true, do not color squares on moves
   showExpectedMoveArrow?: boolean // In puzzle mode, show an arrow for the next expected player move
   fitContainer?: 'width' | 'both' // 'width' fills card width (default); 'both' fits viewport-locked flex pane
+  /** Persistent last-move highlight controlled by the parent (e.g. line playback). */
+  lastMoveHighlight?: { move: string; tone: 'loss' | 'neutral' } | null
+  /** Parent-controlled arrows in analysis mode (e.g. best vs played move). */
+  extraArrows?: ReadonlyArray<{ move: string; tone: 'best' | 'played' }>
+  /** Small glyph pills in the top-right corner of squares (e.g. move classifications). */
+  squareBadges?: ReadonlyArray<{ square: string; label: string; color: string; title?: string }>
 }
 
 export interface ChessBoardRef {
@@ -119,9 +149,14 @@ export const ChessBoard = forwardRef<ChessBoardRef, ChessBoardProps>(({
   disableMoveHighlighting = false,
   showExpectedMoveArrow = false,
   fitContainer = 'width',
+  lastMoveHighlight,
+  extraArrows,
+  squareBadges,
 }, ref) => {
   const { t } = useI18n()
   const { boardTheme } = useBoardTheme()
+  const { pieceSet } = usePieceSet()
+  const customPieces = useMemo(() => buildCustomPieces(pieceSet), [pieceSet])
   const [game, setGame] = useState<Chess>(new Chess(fen))
   const [userMoves, setUserMoves] = useState<string[]>([])
   const [currentMoveIndex, setCurrentMoveIndex] = useState(0)
@@ -182,6 +217,15 @@ export const ChessBoard = forwardRef<ChessBoardRef, ChessBoardProps>(({
 
   // Convert analysis lines to arrows with different widths based on evaluation
   const customArrows = useMemo(() => {
+    if (mode === 'analysis' && extraArrows && extraArrows.length > 0) {
+      return extraArrows
+        .filter((arrow) => arrow.move.length >= 4)
+        .map((arrow): [Square, Square, string] => [
+          arrow.move.substring(0, 2) as Square,
+          arrow.move.substring(2, 4) as Square,
+          arrow.tone === 'best' ? 'rgba(22, 163, 74, 0.8)' : 'rgba(220, 38, 38, 0.7)',
+        ])
+    }
     // Arrow Duel mode: show candidate move arrows only at initial position; hide after a move
     if (isArrowDuelMode && candidateMoves) {
       if (!isArrowDuelAtInitial) {
@@ -314,7 +358,7 @@ export const ChessBoard = forwardRef<ChessBoardRef, ChessBoardProps>(({
     })
 
     return arrows
-  }, [showAnalysisArrows, analysisLines, isArrowDuelMode, candidateMoves, selectedArrowMove, arrowDuelCompleted, originalFen, game])
+  }, [showAnalysisArrows, analysisLines, isArrowDuelMode, candidateMoves, selectedArrowMove, arrowDuelCompleted, originalFen, game, mode, extraArrows])
 
 
 
@@ -1215,6 +1259,13 @@ export const ChessBoard = forwardRef<ChessBoardRef, ChessBoardProps>(({
   const customSquareStyles = useMemo(() => {
     const styles: Record<string, any> = { ...highlightedSquares }
 
+    if (lastMoveHighlight && lastMoveHighlight.move.length >= 4) {
+      const color = lastMoveHighlight.tone === 'loss' ? 'rgba(239, 68, 68, 0.45)' : 'rgba(250, 204, 21, 0.45)'
+      for (const square of [lastMoveHighlight.move.slice(0, 2), lastMoveHighlight.move.slice(2, 4)]) {
+        styles[square] = { backgroundColor: color, ...styles[square] }
+      }
+    }
+
     // Visualize premove (subtle blue outline)
     if (premove) {
       styles[premove.from] = {
@@ -1252,7 +1303,7 @@ export const ChessBoard = forwardRef<ChessBoardRef, ChessBoardProps>(({
     }
 
     return styles
-  }, [highlightedSquares, selectedSquare, validMoves, game, premove])
+  }, [highlightedSquares, selectedSquare, validMoves, game, premove, lastMoveHighlight])
 
   const handlePromotionSelect = useCallback(
     (piece: PromotionPieceSymbol) => {
@@ -1305,6 +1356,7 @@ export const ChessBoard = forwardRef<ChessBoardRef, ChessBoardProps>(({
           // Enable built-in premoves for drag, but we also handle click-to-move premoves
           arePremovesAllowed={!isArrowDuelMode}
           clearPremovesOnRightClick={true}
+          customPieces={customPieces}
           customLightSquareStyle={{ backgroundColor: boardTheme.lightSquare }}
           customDarkSquareStyle={{ backgroundColor: boardTheme.darkSquare }}
           customBoardStyle={{
@@ -1315,6 +1367,25 @@ export const ChessBoard = forwardRef<ChessBoardRef, ChessBoardProps>(({
           customDndBackend={MultiBackend}
           customDndBackendOptions={HYBRID_BACKEND_OPTIONS}
         />
+
+        {squareBadges && squareBadges.length > 0 && (
+          <div className="pointer-events-none absolute inset-0 z-20">
+            {squareBadges.map((badge) => (
+              <div key={badge.square} style={getSquareOverlayPosition(badge.square, currentOrientation)} className="absolute">
+                <span
+                  data-testid={`square-badge-${badge.square}`}
+                  role="img"
+                  title={badge.title}
+                  aria-label={badge.title}
+                  className="absolute right-[2%] top-[2%] flex h-[44%] min-w-[44%] items-center justify-center rounded-full border-[1.5px] border-white px-[6%] text-[10px] font-bold leading-none text-white shadow-sm sm:text-xs"
+                  style={{ backgroundColor: badge.color }}
+                >
+                  {badge.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Arrow Duel Promotion Badges (e.g. "=R" or "Q/N" anchored on promotion target square) */}
         {arrowDuelPromotionBadges.length > 0 && (

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { Sparkles, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useI18n } from "@/components/i18n/i18n-provider"
+import { WHATS_NEW_STORAGE_KEY } from "@/components/whats-new-notice"
 
 const BANNER_DISMISSED_KEY = "chessticize_banner_web_redesign_2026_dismissed"
 const FEEDBACK_ISSUES_URL = "https://github.com/Chessticize/chessticize-web/issues/new"
@@ -15,13 +16,13 @@ interface DevelopmentNoticeProps {
 
 export function DevelopmentNotice({ className }: DevelopmentNoticeProps) {
   const { t } = useI18n()
-  const [dismissed, setDismissed] = useState(false)
+  // Hidden until checked, and while "What's New" is still showing: one banner at a time.
+  const [dismissed, setDismissed] = useState(true)
 
   useEffect(() => {
     try {
-      if (window.localStorage.getItem(BANNER_DISMISSED_KEY) === "1") {
-        setDismissed(true)
-      }
+      const whatsNewShowing = window.localStorage.getItem(WHATS_NEW_STORAGE_KEY) !== "1"
+      setDismissed(whatsNewShowing || window.localStorage.getItem(BANNER_DISMISSED_KEY) === "1")
     } catch {
       // Ignore storage read errors
     }

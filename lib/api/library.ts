@@ -20,7 +20,17 @@ export interface PuzzleListParams extends GameListParams {
   min_difficulty?: number
   max_difficulty?: number
   recommended?: boolean
+  /**
+   * Leave out caught-opportunity highlights (stored as puzzle rows for recognition stats, but
+   * the player already found the move). On by default for everything that lists puzzles.
+   */
+  exclude_highlights?: boolean
   sort?: "difficulty_asc" | "difficulty_desc"
+  user_color?: "white" | "black"
+  game_move_min?: number
+  game_move_max?: number
+  /** Adds solution moves to each list item. */
+  include_solution?: boolean
 }
 
 export interface ReviewQueueListParams {
@@ -79,8 +89,24 @@ export interface V2GameListItem {
   url?: string | null
   winner: string
   result: string
+  /** True when a single-game review is available (GET /me/games/{id}/review). */
+  has_review?: boolean
+  analysis_status?: GameAnalysisStatus
+  opponent?: V2Player
+  /** The user's accuracy in this game, once analyzed. */
+  user_accuracy?: number
+  /** Training puzzles found in this game. */
+  puzzle_count?: number
+  pgn?: string
   created_at: string
   updated_at: string
+}
+
+export type GameAnalysisStatus = "analyzed" | "analyzing" | "queued" | "not_analyzed"
+
+export interface V2Player {
+  username: string
+  rating?: number
 }
 
 export interface V2GameListResponse {
@@ -96,6 +122,7 @@ export interface V2GameDetailResponse {
 }
 
 export interface V2PuzzleGameSummary {
+  opponent?: V2Player
   id: string
   platform: string
   username: string
@@ -113,6 +140,8 @@ export interface V2PuzzleListItem {
   game_move: number
   game_phase?: string
   fen: string
+  /** Solution moves; only with include_solution=true. */
+  moves?: string[]
   theme: string
   theme_group?: string
   user_color: string
@@ -125,6 +154,10 @@ export interface V2PuzzleListItem {
   difficulty_rating?: number
   rating_source?: string
   recommended_for_review?: boolean
+  /** Only with include_solution=true. */
+  arrow_duel?: V2PuzzleArrowDuel
+  /** Review queue modes this puzzle is enrolled in; detail endpoint only. */
+  review_modes?: ReviewMode[]
   game: V2PuzzleGameSummary
   created_at: string
   updated_at: string
@@ -233,6 +266,8 @@ export interface V2ReviewQueuePuzzle {
   themes?: string[]
   candidate_moves?: V2ReviewQueueCandidateMove[]
   correct_move?: string
+  /** Arrow Duel: UCI line refuting the losing candidate, when known. */
+  punishment_line?: string[]
   metadata?: Record<string, unknown>
 }
 
@@ -263,6 +298,8 @@ export interface V2AttemptHistoryItem {
   themes?: string[]
   candidate_moves?: V2ReviewQueueCandidateMove[]
   correct_move?: string
+  /** Arrow Duel: UCI line refuting the losing candidate, when known. */
+  punishment_line?: string[]
 }
 
 export interface V2AttemptHistoryResponse {
@@ -328,6 +365,17 @@ export async function getGames(params: GameListParams = {}): Promise<V2GameListR
   return await response.json() as V2GameListResponse
 }
 
+/** Puts the game's analysis at the front of the user's queue (or reports it is done). */
+export async function analyzeGame(gameID: string): Promise<{ game_id: string; analysis_status: GameAnalysisStatus }> {
+  const response = await apiPost(`${API_CONFIG.BASE_URL}/me/games/${encodeURIComponent(gameID)}:analyze`, {})
+
+  if (!response.ok) {
+    throw new ApiError("Failed to start analysis", response.status)
+  }
+
+  return await response.json() as { game_id: string; analysis_status: GameAnalysisStatus }
+}
+
 export async function getGame(gameID: string): Promise<V2GameDetailResponse> {
   const response = await apiGet(`${API_CONFIG.BASE_URL}/me/games/${encodeURIComponent(gameID)}`)
 
@@ -338,8 +386,56 @@ export async function getGame(gameID: string): Promise<V2GameDetailResponse> {
   return await response.json() as V2GameDetailResponse
 }
 
+export interface V2GameReviewResponse {
+  game_id: string
+  status: "analyzed" | "not_analyzed"
+  extractor_version?: string
+  review?: unknown
+  updated_at?: string
+}
+
+export async function getGameWithPgn(gameID: string): Promise<V2GameDetailResponse> {
+  const response = await apiGet(`${API_CONFIG.BASE_URL}/me/games/${encodeURIComponent(gameID)}?include_pgn=true`)
+
+  if (!response.ok) {
+    throw new ApiError("Failed to load game", response.status)
+  }
+
+  return await response.json() as V2GameDetailResponse
+}
+
+export async function getGameReview(gameID: string): Promise<V2GameReviewResponse> {
+  const response = await apiGet(`${API_CONFIG.BASE_URL}/me/games/${encodeURIComponent(gameID)}/review`)
+
+  if (!response.ok) {
+    throw new ApiError("Failed to load game review", response.status)
+  }
+
+  return await response.json() as V2GameReviewResponse
+}
+
+export interface V2OpeningRepertoireResponse {
+  status: "ready" | "pending" | "not_enough_games"
+  min_games: number
+  game_count: number
+  core_version?: string
+  computed_at?: string
+  /** Core snapshot (schema 1); see lib/openings/repertoire.ts. */
+  repertoire?: unknown
+}
+
+export async function getOpeningRepertoire(): Promise<V2OpeningRepertoireResponse> {
+  const response = await apiGet(`${API_CONFIG.BASE_URL}/me/opening-repertoire`)
+
+  if (!response.ok) {
+    throw new ApiError("Failed to load opening repertoire", response.status)
+  }
+
+  return await response.json() as V2OpeningRepertoireResponse
+}
+
 export async function getPuzzles(params: PuzzleListParams = {}): Promise<V2PuzzleListResponse> {
-  const response = await apiGet(buildV2URL("/me/puzzles", { puzzle_source: "user_game", ...params }))
+  const response = await apiGet(buildV2URL("/me/puzzles", { puzzle_source: "user_game", exclude_highlights: true, ...params }))
 
   if (!response.ok) {
     throw new ApiError("Failed to load puzzles", response.status)
@@ -348,8 +444,17 @@ export async function getPuzzles(params: PuzzleListParams = {}): Promise<V2Puzzl
   return await response.json() as V2PuzzleListResponse
 }
 
-export async function getPuzzle(puzzleID: string): Promise<V2PuzzleDetailResponse> {
-  const response = await apiGet(`${API_CONFIG.BASE_URL}/me/puzzles/${encodeURIComponent(puzzleID)}`)
+export interface V2PuzzleArrowDuel {
+  blunder_move: string
+  best_move: string
+  blunder_eval?: number
+  best_eval?: number
+  punishment_line?: string[]
+}
+
+export async function getPuzzle(puzzleID: string, options: { includeSolution?: boolean } = {}): Promise<V2PuzzleDetailResponse> {
+  const query = options.includeSolution ? "?include_solution=true" : ""
+  const response = await apiGet(`${API_CONFIG.BASE_URL}/me/puzzles/${encodeURIComponent(puzzleID)}${query}`)
 
   if (!response.ok) {
     throw new ApiError("Failed to load puzzle", response.status)
@@ -426,6 +531,52 @@ export async function excludeReviewQueueItem(reviewItemID: string, reason: strin
   }
 
   return await response.json() as V2ExcludeReviewQueueItemResponse
+}
+
+export type ReviewMode = "regular" | "arrow_duel"
+
+export interface V2EnrollReviewQueueItemResponse {
+  review_item_id: string
+  mode: ReviewMode
+  status: "added" | "restored" | "already_enrolled"
+  next_due_at: string
+}
+
+/** Adds one of the user's game puzzles to the review queue (restores it if it was excluded). */
+export async function enrollReviewQueueItem(puzzleID: string, mode: ReviewMode): Promise<V2EnrollReviewQueueItemResponse> {
+  const response = await apiPost(`${API_CONFIG.BASE_URL}/me/review-queue/items`, {
+    puzzle_source: "user_game",
+    puzzle_id: puzzleID,
+    mode,
+  })
+
+  if (!response.ok) {
+    throw new ApiError("Failed to add to review", response.status)
+  }
+
+  return await response.json() as V2EnrollReviewQueueItemResponse
+}
+
+export interface V2BulkEnrollResponse {
+  matched: number
+  added: number
+  restored: number
+  already_enrolled: number
+  truncated: boolean
+}
+
+/** Adds the puzzles matching the list filters to Review (each in its primary mode). */
+export async function bulkEnrollReviewQueue(params: PuzzleListParams, options: { recommendedOnly?: boolean } = {}): Promise<V2BulkEnrollResponse> {
+  const { offset: _offset, limit: _limit, ...filters } = params
+  const response = await apiPost(buildV2URL("/me/review-queue/items:bulk", { puzzle_source: "user_game", exclude_highlights: true, ...filters }), {
+    recommended_only: Boolean(options.recommendedOnly),
+  })
+
+  if (!response.ok) {
+    throw new ApiError("Failed to add to review", response.status)
+  }
+
+  return await response.json() as V2BulkEnrollResponse
 }
 
 export async function listMyAttempts(params: AttemptHistoryParams = {}): Promise<V2AttemptHistoryResponse> {

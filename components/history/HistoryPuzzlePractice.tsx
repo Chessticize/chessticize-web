@@ -13,6 +13,9 @@ import {
 } from "lucide-react"
 import { ChessBoard, type ChessBoardRef } from "@/components/puzzle-sprint/ChessBoard"
 import { ArrowDuelIndicator, TurnIndicator } from "@/components/puzzle-sprint/SprintIndicators"
+import { PunishmentLineControls } from "@/components/arrow-duel/PunishmentLineControls"
+import { playbackHighlight, usePunishmentPlayback } from "@/hooks/usePunishmentPlayback"
+import { buildPunishmentPlayback, playbackOrientation } from "@/lib/chess/punishment-line"
 import { preloadStockfishEngine } from "@/hooks/useStockfish"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -80,6 +83,7 @@ export function HistoryPuzzlePractice({
 }: HistoryPuzzlePracticeProps) {
   const { t } = useI18n()
   const chessBoardRef = useRef<ChessBoardRef>(null)
+  const punishmentBoardRef = useRef<ChessBoardRef>(null)
 
   const [resetCount, setResetCount] = useState(0)
   const [outcome, setOutcome] = useState<PracticeOutcome | null>(null)
@@ -100,6 +104,17 @@ export function HistoryPuzzlePractice({
     if (!attempt.fen || !candidateMoves) return true
     return !areCandidateMovesLegalOnFen(attempt.fen, candidateMoves)
   }, [attempt.mode, attempt.fen, candidateMoves])
+
+  const blunderCandidate = candidateMoves?.find((move) => move !== correctMove)
+  const punishmentPlayback = useMemo(
+    () =>
+      attempt.mode === "arrow_duel" && !hasInvalidArrowDuelData
+        ? buildPunishmentPlayback(attempt.fen, blunderCandidate, attempt.punishment_line)
+        : null,
+    [attempt.mode, attempt.fen, attempt.punishment_line, hasInvalidArrowDuelData, blunderCandidate],
+  )
+  const showPunishment = outcome?.kind === "incorrect" && punishmentPlayback !== null
+  const punishment = usePunishmentPlayback(punishmentBoardRef, punishmentPlayback, showPunishment)
 
   const solutionSan = useMemo(() => {
     if (!attempt.fen) return []
@@ -169,7 +184,7 @@ export function HistoryPuzzlePractice({
       </div>
 
       {/* Turn / Arrow Duel Indicator */}
-      {attempt.fen && (
+      {attempt.fen && !showPunishment && (
         <div className="lg:col-start-2 lg:row-start-2">
           {attempt.mode === "arrow_duel" ? (
             <ArrowDuelIndicator fen={attempt.fen} />
@@ -181,6 +196,17 @@ export function HistoryPuzzlePractice({
 
       {/* Hero Interactive Free-Solve Chessboard (Left column on PC) */}
       <div className="lg:col-start-1 lg:row-start-1 lg:row-span-3 rounded-2xl border border-slate-200 dark:border-[#38383A] bg-white dark:bg-[#1C1C1E] p-1.5 sm:p-2.5 shadow-sm">
+        {showPunishment ? (
+          <ChessBoard
+            ref={punishmentBoardRef}
+            key={`${attempt.attempt_id}-${resetCount}-punishment`}
+            fen={attempt.fen || ""}
+            mode="analysis"
+            orientation={punishmentPlayback ? playbackOrientation(punishmentPlayback) : undefined}
+            lastMoveHighlight={playbackHighlight(punishment)}
+            disabled
+          />
+        ) : (
         <ChessBoard
           ref={chessBoardRef}
           key={`${attempt.attempt_id}-${resetCount}`}
@@ -202,6 +228,7 @@ export function HistoryPuzzlePractice({
           onPuzzleComplete={handleRegularComplete}
           onMoveChosen={handleArrowDuelChosen}
         />
+        )}
       </div>
 
       {/* Lower Controls, Feedback & Metadata (Below board on mobile; Right rail on PC) */}
@@ -277,6 +304,8 @@ export function HistoryPuzzlePractice({
             </div>
           </div>
         )}
+
+        {punishment && <PunishmentLineControls controller={punishment} />}
 
         {/* Optional Revealed Solution Line */}
         {showSolution && solutionSan.length > 0 && (

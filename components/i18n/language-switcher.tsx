@@ -36,7 +36,7 @@ export function LanguageSwitcher({ compact = false, className }: LanguageSwitche
           aria-label={t('language.label')}
           className={cn(
             'bg-white dark:bg-[#262628] border-slate-200 dark:border-[#38383A] text-slate-700 dark:text-[#F2F2F7] hover:bg-slate-50 dark:hover:bg-[#2C2C2E]',
-            compact ? 'h-9 w-auto min-w-[120px] gap-1.5 px-2.5 text-xs' : 'w-full sm:w-[260px]',
+            compact ? 'h-9 w-auto min-w-[120px] gap-1.5 px-2.5 text-xs' : 'w-full sm:w-[300px]',
           )}
         >
           <Globe className="h-4 w-4 shrink-0 text-slate-500 dark:text-[#AEAEB2]" />

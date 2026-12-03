@@ -1,17 +1,25 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useMemo, useRef, useState, useEffect } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
-import { ArrowLeft, Gamepad2, Loader2 } from "lucide-react"
+import { ArrowLeft, Crosshair, Gamepad2, ListOrdered, Loader2 } from "lucide-react"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
 import { MobileContainer, MobileLayout } from "@/components/ui/mobile-layout"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { getPuzzle, type V2PuzzleListItem } from "@/lib/api/library"
+import { getPuzzle, type ReviewMode, type V2PuzzleListItem } from "@/lib/api/library"
 import { useUserContext } from "@/hooks/useUserContext"
+import { playbackHighlight, usePunishmentPlayback } from "@/hooks/usePunishmentPlayback"
+import { useI18n } from "@/components/i18n/i18n-provider"
+import { ChessBoard, type ChessBoardRef } from "@/components/puzzle-sprint/ChessBoard"
+import { PunishmentLineControls } from "@/components/arrow-duel/PunishmentLineControls"
+import { buildPunishmentPlayback, playbackOrientation, type PunishmentPlayback } from "@/lib/chess/punishment-line"
+import { Chess } from "chess.js"
+import { AddToReviewButton, PuzzlePractice, parsePracticeMode, type PracticeMode } from "@/components/puzzles/PuzzlePractice"
+import { primaryReviewMode } from "@/lib/puzzles/decision-position"
 
 export default function PuzzleDetailPage() {
   const params = useParams<{ puzzleID: string }>()
@@ -35,7 +43,8 @@ export default function PuzzleDetailPage() {
         setIsLoading(true)
         setError(null)
         setPuzzle(null)
-        const response = await getPuzzle(puzzleID)
+        // The solution stays hidden in the UI until the user asks for the Arrow Duel line.
+        const response = await getPuzzle(puzzleID, { includeSolution: true })
         if (!cancelled) {
           setPuzzle(response.puzzle)
         }
@@ -137,6 +146,10 @@ function PuzzleDetail({ puzzle }: { puzzle: V2PuzzleListItem }) {
         </CardContent>
       </Card>
 
+      <PracticeCard puzzle={puzzle} />
+
+      <ArrowDuelPunishment puzzle={puzzle} />
+
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
@@ -159,6 +172,119 @@ function PuzzleDetail({ puzzle }: { puzzle: V2PuzzleListItem }) {
         </CardContent>
       </Card>
     </div>
+  )
+}
+
+function PracticeCard({ puzzle }: { puzzle: V2PuzzleListItem }) {
+  const { t } = useI18n()
+  const reviewMode = useMemo(() => primaryReviewMode(puzzle), [puzzle])
+  const hasDuel = reviewMode === "arrow_duel"
+  const hasLine = Boolean(puzzle.moves?.length)
+  const [mode, setMode] = useState<PracticeMode | null>(null)
+  const [reviewModes, setReviewModes] = useState<ReviewMode[]>(puzzle.review_modes ?? [])
+
+  // ?practice=line|arrow_duel opens a drill directly (links from Openings).
+  useEffect(() => {
+    const requested = parsePracticeMode(new URLSearchParams(window.location.search).get("practice"))
+    if (requested === "arrow_duel" && hasDuel) setMode("arrow_duel")
+    else if (requested && hasLine) setMode("line")
+  }, [hasDuel, hasLine])
+
+  useEffect(() => setReviewModes(puzzle.review_modes ?? []), [puzzle])
+
+  if (!hasDuel && !hasLine) return null
+
+  const drillButton = (target: PracticeMode, label: string, Icon: typeof Crosshair) => (
+    <Button
+      type="button"
+      size="sm"
+      variant={mode === target ? "default" : "outline"}
+      aria-pressed={mode === target}
+      data-testid={`practice-${target}-button`}
+      onClick={() => setMode(mode === target ? null : target)}
+    >
+      <Icon className="mr-1.5 h-4 w-4" />
+      {label}
+    </Button>
+  )
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg">{t("openings.puzzles.practice")}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex flex-wrap items-start gap-2">
+          {hasDuel && drillButton("arrow_duel", t("common.arrowDuel"), Crosshair)}
+          {hasLine && drillButton("line", t("openings.action.lineDrill"), ListOrdered)}
+          <AddToReviewButton
+            puzzleId={puzzle.id}
+            mode={reviewMode}
+            inReview={reviewModes.includes(reviewMode)}
+            onEnrolled={(enrolled) => setReviewModes((current) => (current.includes(enrolled) ? current : [...current, enrolled]))}
+          />
+        </div>
+        {mode && <PuzzlePractice puzzle={puzzle} mode={mode} />}
+      </CardContent>
+    </Card>
+  )
+}
+
+/** Arrow Duel line for the decision position; for opponent_blunder_missed that is after moves[0]. */
+function arrowDuelPlayback(puzzle: V2PuzzleListItem): PunishmentPlayback | null {
+  const duel = puzzle.arrow_duel
+  if (!duel?.punishment_line?.length) return null
+  const direct = buildPunishmentPlayback(puzzle.fen, duel.blunder_move, duel.punishment_line)
+  if (direct || !puzzle.moves?.[0]) return direct
+  try {
+    const chess = new Chess(puzzle.fen)
+    const first = puzzle.moves[0]
+    chess.move({ from: first.slice(0, 2), to: first.slice(2, 4), ...(first[4] ? { promotion: first[4] } : {}) })
+    return buildPunishmentPlayback(chess.fen(), duel.blunder_move, duel.punishment_line)
+  } catch {
+    return null
+  }
+}
+
+function ArrowDuelPunishment({ puzzle }: { puzzle: V2PuzzleListItem }) {
+  const { t } = useI18n()
+  const boardRef = useRef<ChessBoardRef>(null)
+  const playback = useMemo(() => arrowDuelPlayback(puzzle), [puzzle])
+  const [revealed, setRevealed] = useState(false)
+  const controller = usePunishmentPlayback(boardRef, playback, revealed)
+  if (!playback) return null
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg">{t("common.arrowDuel")}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {!revealed || !controller ? (
+          <Button type="button" variant="outline" onClick={() => setRevealed(true)} data-testid="show-punishment">
+            {t("arrowDuel.punishment.show")}
+          </Button>
+        ) : (
+          <div className="max-w-[380px] space-y-3">
+            <div className="rounded-xl border border-slate-200 bg-white p-1.5 dark:border-[#38383A] dark:bg-[#1C1C1E]">
+              <ChessBoard
+                ref={boardRef}
+                key={`${puzzle.id}-punishment`}
+                fen={playback.startFen}
+                mode="analysis"
+                orientation={playbackOrientation(playback)}
+                lastMoveHighlight={playbackHighlight(controller)}
+                disabled
+              />
+            </div>
+            <PunishmentLineControls controller={controller} />
+            <Button type="button" variant="ghost" size="sm" onClick={() => setRevealed(false)}>
+              {t("common.hide")}
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   )
 }
 

@@ -18,7 +18,11 @@ export interface UserPreferences {
   light_board_theme?: string
   dark_board_theme?: string
   board_theme?: string
+  piece_set?: string
   practice_runs?: SavedPracticeRun[]
+  sprint_punishment_line?: 'on' | 'off'
+  /** Unset means on: recommended game puzzles join Review automatically. */
+  auto_add_recommended_to_review?: 'on' | 'off'
 }
 
 export type UserPreferencesPatch = {
@@ -27,7 +31,10 @@ export type UserPreferencesPatch = {
   light_board_theme?: string | null
   dark_board_theme?: string | null
   board_theme?: string | null
+  piece_set?: string | null
   practice_runs?: SavedPracticeRun[] | null
+  sprint_punishment_line?: 'on' | 'off' | null
+  auto_add_recommended_to_review?: 'on' | 'off' | null
 }
 
 interface V2PreferencesResponse {

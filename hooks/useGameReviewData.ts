@@ -113,6 +113,63 @@ export interface V2GameReviewDiagnosis {
   clock_breakdown: V2ClockDiagnosis
   priority_weaknesses: V2PriorityWeakness[]
   own_mistake_causes: V2OwnMistakeCause[]
+  /** Core (mobile 2.0) blind-spot diagnosis for the requested time class, when computed. */
+  blind_spots?: V2BlindSpots
+}
+
+export interface V2CoreBlindSpot {
+  theme: string
+  totalCount: number
+  gameCount: number
+  ownMistakeCount: number
+  missedOpportunityCount: number
+  expectedExcessPer100: number
+  posteriorExcessConfidence: number
+  statisticallySignificant: boolean
+  priorityScore: number
+  confidence: "emerging" | "established"
+}
+
+/** One Training Focus pick: practice Tactical Profile fused with in-game blind spots (core). */
+export interface V2TrainingFocusEntry {
+  theme: string
+  taskFamily: "line" | "arrow_duel"
+  reason: "solve_rate" | "completed_speed" | "both"
+  provenance: "pack" | "games" | "pack_and_games"
+  status?: "watch" | "recommended"
+  confidence?: string
+  quadrant?: string
+}
+
+export interface V2CoreBlindSpotDiagnosis {
+  /** Present once the worker fuses the practice profile in; ranked, strongest first. */
+  trainingFocus?: { phase: string; focuses: V2TrainingFocusEntry[] }
+  sufficientData: boolean
+  minGamesRequired: number
+  analyzedGameCount: number
+  significantBlindspots: V2CoreBlindSpot[]
+  /** Ranked themes for the In-Game Insights chips (core's full diagnosis). */
+  topBlindspots?: V2CoreBlindSpot[]
+  examples?: Record<string, Array<{ gameId: string; ply: number; puzzleId: string }>>
+  headlineKind: "time_trouble" | "impulsive" | "tactical_blindspot" | "escaped_blunders" | "balanced" | "insufficient_data"
+  headlineStats: {
+    gamesRemaining?: number
+    overallAccuracy?: number
+    dominantClockShare?: number
+    primaryBlindspotTheme?: string
+    escapedPercent?: number
+  }
+  clockTimingBreakdown?: {
+    knownClockOwnMistakes: number
+    knownShares: { time_trouble: number; impulsive: number; deliberate: number }
+  }
+}
+
+export interface V2BlindSpots {
+  scope: string
+  core_version: string
+  computed_at: string
+  diagnosis: V2CoreBlindSpotDiagnosis
 }
 
 export interface GameReviewData {

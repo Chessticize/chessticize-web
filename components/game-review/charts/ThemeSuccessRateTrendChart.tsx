@@ -1,5 +1,6 @@
 "use client"
 
+import { CompactThemeRows } from "./CompactThemeRows"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip } from "recharts"
 import { isThemeExcluded, getThemeDisplayName } from "@/lib/theme-config"
 import { TrendingUp, TrendingDown, Minus } from "lucide-react"
@@ -99,6 +100,18 @@ export function ThemeSuccessRateTrendChart({
           <p className="text-xs text-slate-400 mt-1">Need at least 3 opportunities per theme</p>
         </div>
       </div>
+    )
+  }
+
+  if (chartData.length === 1) {
+    return (
+      <CompactThemeRows
+        rows={chartData.map((entry) => ({
+          name: entry.theme,
+          value: `${Math.round(entry.current)}%`,
+          detail: entry.previous === null ? undefined : `${Math.round(entry.previous)}% →`,
+        }))}
+      />
     )
   }
 

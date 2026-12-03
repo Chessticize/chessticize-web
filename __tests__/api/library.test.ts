@@ -84,6 +84,8 @@ describe("v2 library API client", () => {
 
     const requestedUrl = new URL(mockApiGet.mock.calls[0][0])
     expect(requestedUrl.pathname).toBe("/api/v2/me/puzzles")
+    // Caught-opportunity highlights are not puzzles; the list leaves them out by default.
+    expect(requestedUrl.searchParams.get("exclude_highlights")).toBe("true")
     expect(requestedUrl.searchParams.get("puzzle_source")).toBe("user_game")
     expect(requestedUrl.searchParams.get("platform")).toBe("chess.com")
     expect(requestedUrl.searchParams.get("username")).toBe("bob")

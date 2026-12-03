@@ -110,7 +110,9 @@ describe("ReviewQueuePage", () => {
     expect(screen.getByText("done today")).toBeInTheDocument()
     expect(screen.getByText("remaining")).toBeInTheDocument()
     expect(screen.queryByText("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3")).not.toBeInTheDocument()
-    expect(screen.getByText("Showing 1-1 of 1")).toBeInTheDocument()
+    expect(screen.getByTestId("review-schedule-list")).toBeInTheDocument()
+    // One page: no pagination row.
+    expect(screen.queryByText("Showing 1-1 of 1")).not.toBeInTheDocument()
 
     await waitFor(() => {
       expect(mockGetReviewQueueStats).toHaveBeenCalledTimes(1)
@@ -133,7 +135,7 @@ describe("ReviewQueuePage", () => {
   it("draws a focused review session through the v2 review queue endpoint", async () => {
     render(<ReviewQueuePage />)
 
-    await screen.findByText("Showing 1-1 of 1")
+    await screen.findByTestId("review-schedule-list")
     await userEvent.click(screen.getByRole("button", { name: "Start Review" }))
 
     await waitFor(() => {
@@ -151,7 +153,7 @@ describe("ReviewQueuePage", () => {
   it("submits regular review attempts through v2", async () => {
     render(<ReviewQueuePage />)
 
-    await screen.findByText("Showing 1-1 of 1")
+    await screen.findByTestId("review-schedule-list")
     await userEvent.click(screen.getByRole("button", { name: "Start Review" }))
     await screen.findByText("Review Session")
     await userEvent.click(screen.getByRole("button", { name: "Solve Board" }))
@@ -174,7 +176,7 @@ describe("ReviewQueuePage", () => {
   it("excludes review queue items through v2", async () => {
     render(<ReviewQueuePage />)
 
-    await screen.findByText("Showing 1-1 of 1")
+    await screen.findByTestId("review-schedule-list")
     await userEvent.click(screen.getByRole("button", { name: "Start Review" }))
     await screen.findByText("Review Session")
     await userEvent.click(screen.getByRole("button", { name: "Exclude" }))
@@ -188,7 +190,7 @@ describe("ReviewQueuePage", () => {
   it("applies mode, source, due, and theme filters to list reads", async () => {
     render(<ReviewQueuePage />)
 
-    await screen.findByText("Showing 1-1 of 1")
+    await screen.findByTestId("review-schedule-list")
     await userEvent.selectOptions(screen.getByLabelText("Mode"), "arrow_duel")
     await userEvent.selectOptions(screen.getByLabelText("Source"), "user_game")
     await userEvent.selectOptions(screen.getByLabelText("Due"), "all")
@@ -219,7 +221,7 @@ describe("ReviewQueuePage", () => {
   it("clears URL-seeded theme filters before drawing", async () => {
     render(<ReviewQueuePage />)
 
-    await screen.findByText("Showing 1-1 of 1")
+    await screen.findByTestId("review-schedule-list")
     await userEvent.click(screen.getByRole("button", { name: "Clear" }))
 
     await waitFor(() => {
@@ -254,7 +256,7 @@ describe("ReviewQueuePage", () => {
   it("draws Lichess-only reviews without game-analysis theme filters", async () => {
     render(<ReviewQueuePage />)
 
-    await screen.findByText("Showing 1-1 of 1")
+    await screen.findByTestId("review-schedule-list")
     await userEvent.selectOptions(screen.getByLabelText("Source"), "lichess")
     expect(screen.getByLabelText("Theme Scope")).toBeDisabled()
     await userEvent.click(screen.getByRole("button", { name: "Apply" }))
@@ -330,20 +332,19 @@ describe("ReviewQueuePage", () => {
 
     render(<ReviewQueuePage />)
 
-    await screen.findByText("Showing 1-1 of 1")
+    await screen.findByTestId("review-schedule-list")
     await userEvent.selectOptions(screen.getByLabelText("Due"), "all")
     await userEvent.click(screen.getByRole("button", { name: "Apply" }))
 
     const startButton = screen.getByRole("button", { name: "Start Review" })
     expect(startButton).toBeDisabled()
-    expect(screen.getByText("Starts with due positions matching the current mode, source, and theme filters.")).toBeInTheDocument()
     expect(mockDrawReviewQueuePuzzles).not.toHaveBeenCalled()
   })
 
   it("switches review categories with one click and filters user-game reviews by rapid time class", async () => {
     render(<ReviewQueuePage />)
 
-    await screen.findByText("Showing 1-1 of 1")
+    await screen.findByTestId("review-schedule-list")
 
     // Switch to Puzzle Sprint category tab
     await userEvent.click(screen.getByRole("tab", { name: "Puzzle Sprint" }))

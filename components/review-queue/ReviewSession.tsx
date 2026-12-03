@@ -17,6 +17,9 @@ import {
 } from "lucide-react"
 import { ChessBoard, type ChessBoardRef } from "@/components/puzzle-sprint/ChessBoard"
 import { ArrowDuelIndicator, TurnIndicator } from "@/components/puzzle-sprint/SprintIndicators"
+import { PunishmentLineControls } from "@/components/arrow-duel/PunishmentLineControls"
+import { playbackHighlight, usePunishmentPlayback } from "@/hooks/usePunishmentPlayback"
+import { buildPunishmentPlayback, playbackOrientation } from "@/lib/chess/punishment-line"
 import { PositionAnalyzerPanel } from "@/components/chess/PositionAnalyzerPanel"
 import { preloadStockfishEngine } from "@/hooks/useStockfish"
 import { Badge } from "@/components/ui/badge"
@@ -79,6 +82,7 @@ export function ReviewSession({
 }: ReviewSessionProps) {
   const { t, getThemeName } = useI18n()
   const chessBoardRef = useRef<ChessBoardRef>(null)
+  const punishmentBoardRef = useRef<ChessBoardRef>(null)
   const autoAdvanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
@@ -118,6 +122,18 @@ export function ReviewSession({
     if (!currentPuzzle.fen || !candidateMoves) return true
     return !areCandidateMovesLegalOnFen(currentPuzzle.fen, candidateMoves)
   }, [currentPuzzle, candidateMoves])
+
+  const blunderCandidate = candidateMoves?.find((move) => move !== correctMove)
+  const punishmentPlayback = useMemo(
+    () =>
+      currentPuzzle?.mode === "arrow_duel" && !hasInvalidArrowDuelData
+        ? buildPunishmentPlayback(currentPuzzle.fen, blunderCandidate, currentPuzzle.punishment_line)
+        : null,
+    [currentPuzzle, hasInvalidArrowDuelData, blunderCandidate],
+  )
+  // A wrong Arrow Duel answer plays back why the chosen move loses.
+  const showPunishment = feedback?.kind === "incorrect" && punishmentPlayback !== null
+  const punishment = usePunishmentPlayback(punishmentBoardRef, punishmentPlayback, showPunishment)
 
   const solutionSan = useMemo(() => {
     if (!currentPuzzle) return []
@@ -554,7 +570,7 @@ export function ReviewSession({
       </div>
 
       {/* Turn / Arrow Duel Prompt (Directly above board on mobile; right rail on PC) */}
-      {currentPuzzle.fen && (
+      {currentPuzzle.fen && !showPunishment && (
         <div className="lg:col-start-2 lg:row-start-2">
           {currentPuzzle.mode === "arrow_duel" ? (
             <ArrowDuelIndicator fen={currentPuzzle.fen} />
@@ -566,6 +582,17 @@ export function ReviewSession({
 
       {/* Hero Chessboard (Full width on mobile; Left column spanning full height on PC) */}
       <div className="lg:col-start-1 lg:row-start-1 lg:row-span-3 rounded-2xl border border-slate-200 dark:border-[#38383A] bg-white dark:bg-[#1C1C1E] p-1.5 sm:p-2.5 shadow-sm">
+        {showPunishment ? (
+          <ChessBoard
+            ref={punishmentBoardRef}
+            key={`${currentPuzzle.review_item_id}-punishment`}
+            fen={currentPuzzle.fen || ""}
+            mode="analysis"
+            orientation={punishmentPlayback ? playbackOrientation(punishmentPlayback) : undefined}
+            lastMoveHighlight={playbackHighlight(punishment)}
+            disabled
+          />
+        ) : (
         <ChessBoard
           ref={chessBoardRef}
           key={currentPuzzle.review_item_id}
@@ -587,6 +614,7 @@ export function ReviewSession({
           onPuzzleComplete={submitRegularAttempt}
           onMoveChosen={submitArrowDuelAttempt}
         />
+        )}
       </div>
 
       {/* Lower Controls & Feedback Stack (Below board on mobile; Right rail below prompt on PC) */}
@@ -706,6 +734,7 @@ export function ReviewSession({
                 {t("reviewQueue.requeuedHint")}
               </div>
             </div>
+            {punishment && <PunishmentLineControls controller={punishment} />}
             <div className="flex items-center gap-2">
               {currentPuzzle.fen && (
                 <Button
